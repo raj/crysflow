@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://crysflow.dev/schemas/flow-v1.json",
+  "title": "CrysFlow flow export (v1)",
+  "description": "Export/import format for a CrysFlow flow graph. Deliberately mirrors the Langflow exported-flow JSON (top-level data{nodes,edges,viewport}, React-Flow-style genericNode/noteNode, data.node.template/outputs, structured edge handles) with Crystal adaptations documented in schemas/README.md.",
+  "type": "object",
+  "required": ["name", "data", "crysflow_version"],
+  "properties": {
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "id": { "type": ["string", "null"], "format": "uuid" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "icon": { "type": ["string", "null"] },
+    "icon_bg_color": { "type": ["string", "null"] },
+    "endpoint_name": { "type": ["string", "null"] },
+    "folder_id": { "type": ["string", "null"] },
+    "is_component": { "type": "boolean", "default": false },
+    "locked": { "type": "boolean", "default": false },
+    "mcp_enabled": { "type": "boolean", "default": false },
+    "webhook": { "type": "boolean", "default": false },
+    "a2a_enabled": { "type": "boolean", "default": false },
+    "flow_type": { "enum": ["workflow", "agent"] },
+    "crysflow_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$",
+      "description": "CrysFlow flow-format major.minor version. Format changes are additive within a major version."
+    },
+    "data": { "$ref": "#/$defs/graph" }
+  },
+  "$defs": {
+    "position": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      },
+      "additionalProperties": true
+    },
+    "viewport": {
+      "type": "object",
+      "required": ["x", "y", "zoom"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "zoom": { "type": "number" }
+      },
+      "additionalProperties": true
+    },
+    "graph": {
+      "type": "object",
+      "required": ["nodes", "edges", "viewport"],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              { "$ref": "#/$defs/genericNode" },
+              { "$ref": "#/$defs/noteNode" }
+            ]
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/edge" }
+        },
+        "viewport": { "$ref": "#/$defs/viewport" }
+      },
+      "additionalProperties": true
+    },
+    "genericNode": {
+      "type": "object",
+      "required": ["id", "type", "data", "position"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*-.+",
+          "description": "React-Flow node id: <ComponentName>-<short-unique-suffix>, unique within the flow."
+        },
+        "type": { "const": "genericNode" },
+        "position": { "$ref": "#/$defs/position" },
+        "positionAbsolute": { "$ref": "#/$defs/position" },
+        "measured": {
+          "type": "object",
+          "properties": {
+            "width": { "type": "number" },
+            "height": { "type": "number" }
+          },
+          "additionalProperties": true
+        },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "selected": { "type": "boolean" },
+        "dragging": { "type": "boolean" },
+        "data": { "$ref": "#/$defs/componentNodeData" }
+      },
+      "additionalProperties": true
+    },
+    "noteNode": {
+      "type": "object",
+      "required": ["id", "type", "data", "position"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "const": "noteNode" },
+        "position": { "$ref": "#/$defs/position" },
+        "measured": {
+          "type": "object",
+          "properties": {
+            "width": { "type": "number" },
+            "height": { "type": "number" }
+          },
+          "additionalProperties": true
+        },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "data": {
+          "type": "object",
+          "required": ["id", "type", "node"],
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "type": "string" },
+            "showNode": { "type": "boolean" },
+            "node": {
+              "type": "object",
+              "required": ["description"],
+              "properties": {
+                "description": { "type": "string", "description": "Markdown note content." },
+                "template": { "type": "object" }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "componentNodeData": {
+      "type": "object",
+      "required": ["id", "type", "node"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": {
+          "type": "string",
+          "description": "Component class name, e.g. ChatInput, OpenAICompatibleModel, Agent."
+        },
+        "showNode": { "type": "boolean" },
+        "selected_output_type": { "type": ["string", "null"] },
+        "selected_output": { "type": ["string", "null"] },
+        "output_types": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "node": { "$ref": "#/$defs/componentDefinition" }
+      },
+      "additionalProperties": true
+    },
+    "componentDefinition": {
+      "type": "object",
+      "required": ["display_name", "name", "template"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Component class name (same value as data.type in node data)."
+        },
+        "display_name": { "type": "string" },
+        "description": { "type": "string" },
+        "documentation": { "type": "string" },
+        "icon": { "type": "string" },
+        "base_classes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Port/data types this component can emit or consume (Message, LanguageModel, Tool, Memory, Embeddings, Data, Table, JSON…)."
+        },
+        "beta": { "type": "boolean" },
+        "legacy": { "type": "boolean" },
+        "edited": { "type": "boolean" },
+        "frozen": { "type": "boolean" },
+        "pinned": { "type": "boolean" },
+        "minimized": { "type": "boolean" },
+        "tool_mode": { "type": "boolean" },
+        "field_order": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "output_types": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "conditional_paths": { "type": "array" },
+        "custom_fields": { "type": "object" },
+        "crysflow_version": {
+          "type": "string",
+          "description": "Component-definition version this node snapshot was taken from."
+        },
+        "metadata": { "$ref": "#/$defs/componentMetadata" },
+        "template": {
+          "type": "object",
+          "properties": {
+            "_type": { "type": "string", "const": "Component" }
+          },
+          "additionalProperties": { "$ref": "#/$defs/templateField" }
+        },
+        "outputs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/outputField" }
+        }
+      },
+      "additionalProperties": true
+    },
+    "componentMetadata": {
+      "type": "object",
+      "properties": {
+        "module": {
+          "type": "string",
+          "description": "Crystal class path of the component, e.g. CrysFlow::Components::Models::OpenAICompatibleModel."
+        },
+        "code_hash": {
+          "type": "string",
+          "description": "Hash of the component source (custom components) or of the definition snapshot (built-ins)."
+        },
+        "runtime": {
+          "enum": ["builtin", "wasm", "native-helper"],
+          "description": "ADR-0001: builtin = compiled into CrysFlow; wasm = pure component compiled to WASM; native-helper = compiled native helper process (IO/LLM)."
+        },
+        "dependencies": { "type": "object" }
+      },
+      "additionalProperties": true
+    },
+    "templateField": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "display_name": { "type": "string" },
+        "info": { "type": "string" },
+        "_input_type": {
+          "type": "string",
+          "description": "Editor field widget (BoolInput, DropdownInput, HandleInput, MessageTextInput, PromptInput, SecretInput, CodeInput…). Mirrors Langflow's _input_type."
+        },
+        "type": {
+          "enum": ["str", "int", "float", "bool", "code", "prompt", "json", "file", "secret", "other"]
+        },
+        "value": {
+          "description": "Current field value. Omit (or set null) for secret fields bound to a global variable instead."
+        },
+        "global_variable": {
+          "type": "string",
+          "description": "Name of a CrysFlow global variable supplying this field's value at run time (preferred for secrets; the literal value is never exported)."
+        },
+        "required": { "type": "boolean" },
+        "show": { "type": "boolean" },
+        "advanced": { "type": "boolean" },
+        "multiline": { "type": "boolean" },
+        "password": { "type": "boolean" },
+        "placeholder": { "type": "string" },
+        "options": { "type": "array" },
+        "input_types": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "For handle/message fields: data types accepted on this port."
+        },
+        "list": { "type": "boolean" },
+        "dynamic": { "type": "boolean" },
+        "tool_mode": { "type": "boolean" },
+        "combobox": { "type": "boolean" },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "fileTypes": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": true
+    },
+    "outputField": {
+      "type": "object",
+      "required": ["name", "types"],
+      "properties": {
+        "name": { "type": "string" },
+        "display_name": { "type": "string" },
+        "method": {
+          "type": "string",
+          "description": "Crystal entry-point method the engine calls on the component instance (e.g. message_response, build_model)."
+        },
+        "types": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "selected": { "type": ["string", "null"] },
+        "group_outputs": { "type": "boolean" },
+        "cache": { "type": "boolean" },
+        "allows_loop": { "type": "boolean" },
+        "tool_mode": { "type": "boolean" },
+        "value": {}
+      },
+      "additionalProperties": true
+    },
+    "sourceHandle": {
+      "type": "object",
+      "required": ["dataType", "id", "name", "output_types"],
+      "properties": {
+        "dataType": { "type": "string" },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "output_types": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "conditionalPath": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "targetHandle": {
+      "type": "object",
+      "required": ["fieldName", "id", "type"],
+      "properties": {
+        "fieldName": { "type": "string" },
+        "id": { "type": "string" },
+        "type": {
+          "type": "string",
+          "description": "Target template field type (str, other, LanguageModel, Tool, Memory…)."
+        },
+        "inputTypes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "output_types": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": true
+    },
+    "edge": {
+      "type": "object",
+      "required": ["id", "source", "target", "sourceHandle", "targetHandle"],
+      "properties": {
+        "id": { "type": "string" },
+        "source": { "type": "string" },
+        "target": { "type": "string" },
+        "sourceHandle": {
+          "type": "string",
+          "description": "React-Flow handle string: the sourceHandle object JSON-encoded with double quotes replaced by œ (Langflow-compatible encoding)."
+        },
+        "targetHandle": {
+          "type": "string",
+          "description": "React-Flow handle string: the targetHandle object JSON-encoded with double quotes replaced by œ (Langflow-compatible encoding)."
+        },
+        "className": { "type": "string" },
+        "animated": { "type": "boolean" },
+        "selected": { "type": "boolean" },
+        "data": {
+          "type": "object",
+          "required": ["sourceHandle", "targetHandle"],
+          "properties": {
+            "sourceHandle": { "$ref": "#/$defs/sourceHandle" },
+            "targetHandle": { "$ref": "#/$defs/targetHandle" }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

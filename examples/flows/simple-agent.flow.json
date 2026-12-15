@@ -1,0 +1,1052 @@
+{
+  "name": "Simple Agent (OpenRouter)",
+  "description": "Chat input -> tool-calling agent (OpenAI-compatible model via OpenRouter, Calculator tool, windowed memory) -> chat output.",
+  "id": "99795bf3-b0b6-4559-82d0-0a3a63e1e09e",
+  "tags": [
+    "agent",
+    "openrouter"
+  ],
+  "icon": null,
+  "icon_bg_color": null,
+  "endpoint_name": null,
+  "folder_id": null,
+  "is_component": false,
+  "locked": false,
+  "mcp_enabled": false,
+  "webhook": false,
+  "a2a_enabled": false,
+  "flow_type": "agent",
+  "crysflow_version": "1.0",
+  "data": {
+    "nodes": [
+      {
+        "data": {
+          "id": "ChatInput-A1b2C3",
+          "node": {
+            "base_classes": [
+              "Message"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Get chat inputs from the Playground.",
+            "display_name": "Chat Input",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "input_value",
+              "sender",
+              "sender_name",
+              "should_store_message"
+            ],
+            "frozen": false,
+            "icon": "MessagesSquare",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "CrysFlow::Components::IO::ChatInput",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Output Message",
+                "group_outputs": false,
+                "method": "message_response",
+                "name": "message",
+                "selected": "Message",
+                "tool_mode": false,
+                "types": [
+                  "Message"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "input_value": {
+                "_input_type": "MessageTextInput",
+                "advanced": false,
+                "display_name": "Text",
+                "dynamic": false,
+                "info": "Message to be passed as input.",
+                "list": false,
+                "name": "input_value",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "",
+                "input_types": [
+                  "Message"
+                ],
+                "multiline": true
+              },
+              "sender": {
+                "_input_type": "DropdownInput",
+                "advanced": true,
+                "display_name": "Sender Type",
+                "dynamic": false,
+                "info": "Type of sender.",
+                "list": false,
+                "name": "sender",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "User",
+                "options": [
+                  "User",
+                  "Machine"
+                ]
+              },
+              "sender_name": {
+                "_input_type": "MessageTextInput",
+                "advanced": true,
+                "display_name": "Sender Name",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "sender_name",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "User"
+              },
+              "should_store_message": {
+                "_input_type": "BoolInput",
+                "advanced": true,
+                "display_name": "Store Messages",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "should_store_message",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "bool",
+                "value": true
+              }
+            },
+            "tool_mode": false,
+            "name": "ChatInput"
+          },
+          "showNode": true,
+          "type": "ChatInput"
+        },
+        "id": "ChatInput-A1b2C3",
+        "measured": {
+          "height": 180,
+          "width": 320
+        },
+        "position": {
+          "x": 100,
+          "y": 340
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "OpenAICompatibleModel-XyZ9",
+          "node": {
+            "base_classes": [
+              "LanguageModel",
+              "Message"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Chat model served by any OpenAI-compatible endpoint (OpenAI, OpenRouter, DeepSeek, Groq, vLLM...).",
+            "display_name": "OpenAI Compatible Model",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "model_name",
+              "api_key",
+              "base_url",
+              "temperature",
+              "input_value"
+            ],
+            "frozen": false,
+            "icon": "BrainCircuit",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "CrysFlow::Components::Models::OpenAICompatibleModel",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Language Model",
+                "group_outputs": true,
+                "method": "build_model",
+                "name": "language_model",
+                "selected": "LanguageModel",
+                "tool_mode": false,
+                "types": [
+                  "LanguageModel"
+                ],
+                "value": "__UNDEFINED__"
+              },
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Model Response",
+                "group_outputs": true,
+                "method": "message_response",
+                "name": "model_response",
+                "selected": "Message",
+                "tool_mode": false,
+                "types": [
+                  "Message"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "model_name": {
+                "_input_type": "DropdownInput",
+                "advanced": false,
+                "display_name": "Model Name",
+                "dynamic": false,
+                "info": "Model slug (provider/model on OpenRouter-style endpoints).",
+                "list": false,
+                "name": "model_name",
+                "password": false,
+                "placeholder": "",
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "openai/gpt-4o-mini",
+                "options": [
+                  "openai/gpt-4o-mini",
+                  "anthropic/claude-sonnet-4.5",
+                  "deepseek/deepseek-chat-v3-0324:free"
+                ]
+              },
+              "api_key": {
+                "_input_type": "SecretInput",
+                "advanced": false,
+                "display_name": "API Key",
+                "dynamic": false,
+                "info": "Supplied by a global variable; the literal key is never exported.",
+                "list": false,
+                "name": "api_key",
+                "password": true,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "secret",
+                "value": null,
+                "global_variable": "OPENROUTER_API_KEY"
+              },
+              "base_url": {
+                "_input_type": "StrInput",
+                "advanced": true,
+                "display_name": "Base URL",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "base_url",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "https://openrouter.ai/api/v1"
+              },
+              "temperature": {
+                "_input_type": "FloatInput",
+                "advanced": true,
+                "display_name": "Temperature",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "temperature",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "float",
+                "value": 0.7
+              },
+              "input_value": {
+                "_input_type": "MessageTextInput",
+                "advanced": false,
+                "display_name": "Input",
+                "dynamic": false,
+                "info": "Prompt/message to send when used standalone.",
+                "list": false,
+                "name": "input_value",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "",
+                "input_types": [
+                  "Message"
+                ]
+              }
+            },
+            "tool_mode": false,
+            "name": "OpenAICompatibleModel"
+          },
+          "showNode": true,
+          "type": "OpenAICompatibleModel"
+        },
+        "id": "OpenAICompatibleModel-XyZ9",
+        "measured": {
+          "height": 240,
+          "width": 320
+        },
+        "position": {
+          "x": 100,
+          "y": 80
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "Calculator-Calc1",
+          "node": {
+            "base_classes": [
+              "Tool"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Arithmetic calculator tool.",
+            "display_name": "Calculator",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "tool_name",
+              "description"
+            ],
+            "frozen": false,
+            "icon": "Calculator",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "CrysFlow::Components::Tools::CalculatorTool",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Tool",
+                "group_outputs": false,
+                "method": "build_tool",
+                "name": "tool",
+                "selected": "Tool",
+                "tool_mode": true,
+                "types": [
+                  "Tool"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "tool_name": {
+                "_input_type": "StrInput",
+                "advanced": false,
+                "display_name": "Tool Name",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "tool_name",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "calculator"
+              },
+              "description": {
+                "_input_type": "MultilineInput",
+                "advanced": false,
+                "display_name": "Description",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "description",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "Evaluate an arithmetic expression (e.g. '2 * (3 + 4)').",
+                "multiline": true
+              }
+            },
+            "tool_mode": true,
+            "name": "Calculator"
+          },
+          "showNode": true,
+          "type": "Calculator"
+        },
+        "id": "Calculator-Calc1",
+        "measured": {
+          "height": 160,
+          "width": 300
+        },
+        "position": {
+          "x": 520,
+          "y": 40
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "ChatMemory-Mem1",
+          "node": {
+            "base_classes": [
+              "Memory"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Conversation memory (windowed chat history keyed by session id).",
+            "display_name": "Chat Memory",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "session_id",
+              "k"
+            ],
+            "frozen": false,
+            "icon": "History",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "CrysFlow::Components::Memory::ChatMemory",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Memory",
+                "group_outputs": false,
+                "method": "build_memory",
+                "name": "memory",
+                "selected": "Memory",
+                "tool_mode": false,
+                "types": [
+                  "Memory"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "session_id": {
+                "_input_type": "StrInput",
+                "advanced": true,
+                "display_name": "Session ID",
+                "dynamic": false,
+                "info": "If empty, the run's session id is used.",
+                "list": false,
+                "name": "session_id",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": ""
+              },
+              "k": {
+                "_input_type": "IntInput",
+                "advanced": true,
+                "display_name": "Window Size (k)",
+                "dynamic": false,
+                "info": "Number of recent message pairs kept (WindowBufferMemory semantics).",
+                "list": false,
+                "name": "k",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "int",
+                "value": 10
+              }
+            },
+            "tool_mode": false,
+            "name": "ChatMemory"
+          },
+          "showNode": true,
+          "type": "ChatMemory"
+        },
+        "id": "ChatMemory-Mem1",
+        "measured": {
+          "height": 160,
+          "width": 300
+        },
+        "position": {
+          "x": 520,
+          "y": 360
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "Agent-Agent1",
+          "node": {
+            "base_classes": [
+              "Message"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Tool-calling agent (ToolCallingAgent): model + tools + memory.",
+            "display_name": "Agent",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "input_value",
+              "llm",
+              "tools",
+              "memory",
+              "system_prompt",
+              "max_iterations"
+            ],
+            "frozen": false,
+            "icon": "Bot",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "CrysFlow::Components::Agents::AgentComponent",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Output Message",
+                "group_outputs": false,
+                "method": "agent_response",
+                "name": "message",
+                "selected": "Message",
+                "tool_mode": false,
+                "types": [
+                  "Message"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "input_value": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Input",
+                "dynamic": false,
+                "info": "User message to answer.",
+                "list": false,
+                "name": "input_value",
+                "password": false,
+                "placeholder": "",
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "value": "",
+                "input_types": [
+                  "Message"
+                ]
+              },
+              "llm": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Language Model",
+                "dynamic": false,
+                "info": "Chat model powering the agent.",
+                "list": false,
+                "name": "llm",
+                "password": false,
+                "placeholder": "",
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "value": "",
+                "input_types": [
+                  "LanguageModel"
+                ]
+              },
+              "tools": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Tools",
+                "dynamic": false,
+                "info": "Tool-mode components the agent may call.",
+                "list": true,
+                "name": "tools",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "value": "",
+                "input_types": [
+                  "Tool"
+                ]
+              },
+              "memory": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Memory",
+                "dynamic": false,
+                "info": "Conversation memory (optional).",
+                "list": false,
+                "name": "memory",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "value": "",
+                "input_types": [
+                  "Memory"
+                ]
+              },
+              "system_prompt": {
+                "_input_type": "PromptInput",
+                "advanced": false,
+                "display_name": "System Prompt",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "system_prompt",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "prompt",
+                "value": "You are a concise and accurate assistant.",
+                "multiline": true
+              },
+              "max_iterations": {
+                "_input_type": "IntInput",
+                "advanced": true,
+                "display_name": "Max Iterations",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "max_iterations",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "int",
+                "value": 10
+              }
+            },
+            "tool_mode": false,
+            "name": "Agent"
+          },
+          "showNode": true,
+          "type": "Agent"
+        },
+        "id": "Agent-Agent1",
+        "measured": {
+          "height": 300,
+          "width": 360
+        },
+        "position": {
+          "x": 600,
+          "y": 200
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "ChatOutput-Out1",
+          "node": {
+            "base_classes": [
+              "Message"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Display a chat message in the Playground.",
+            "display_name": "Chat Output",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "input_value",
+              "should_store_message",
+              "sender",
+              "sender_name",
+              "session_id"
+            ],
+            "frozen": false,
+            "icon": "MessagesSquare",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "CrysFlow::Components::IO::ChatOutput",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Output Message",
+                "group_outputs": false,
+                "method": "message_response",
+                "name": "message",
+                "selected": "Message",
+                "tool_mode": false,
+                "types": [
+                  "Message"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "input_value": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Inputs",
+                "dynamic": false,
+                "info": "Message to be passed as output.",
+                "list": false,
+                "name": "input_value",
+                "password": false,
+                "placeholder": "",
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "value": "",
+                "input_types": [
+                  "Message",
+                  "Data",
+                  "JSON",
+                  "Table"
+                ]
+              },
+              "should_store_message": {
+                "_input_type": "BoolInput",
+                "advanced": true,
+                "display_name": "Store Messages",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "should_store_message",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "bool",
+                "value": true
+              },
+              "sender": {
+                "_input_type": "DropdownInput",
+                "advanced": true,
+                "display_name": "Sender Type",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "sender",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "AI",
+                "options": [
+                  "AI",
+                  "User"
+                ]
+              },
+              "sender_name": {
+                "_input_type": "MessageTextInput",
+                "advanced": true,
+                "display_name": "Sender Name",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "sender_name",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "AI"
+              },
+              "session_id": {
+                "_input_type": "MessageTextInput",
+                "advanced": true,
+                "display_name": "Session ID",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "session_id",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": ""
+              }
+            },
+            "tool_mode": false,
+            "name": "ChatOutput"
+          },
+          "showNode": true,
+          "type": "ChatOutput"
+        },
+        "id": "ChatOutput-Out1",
+        "measured": {
+          "height": 200,
+          "width": 320
+        },
+        "position": {
+          "x": 1040,
+          "y": 220
+        },
+        "selected": false,
+        "type": "genericNode"
+      }
+    ],
+    "edges": [
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "ChatInput",
+            "id": "ChatInput-A1b2C3",
+            "name": "message",
+            "output_types": [
+              "Message"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "input_value",
+            "id": "Agent-Agent1",
+            "inputTypes": [
+              "Message"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__ChatInput-A1b2C3{œdataTypeœ:œChatInputœ,œidœ:œChatInput-A1b2C3œ,œnameœ:œmessageœ,œoutput_typesœ:[œMessageœ]}-Agent-Agent1{œfieldNameœ:œinput_valueœ,œidœ:œAgent-Agent1œ,œinputTypesœ:[œMessageœ],œtypeœ:œotherœ}",
+        "selected": false,
+        "source": "ChatInput-A1b2C3",
+        "sourceHandle": "{œdataTypeœ:œChatInputœ,œidœ:œChatInput-A1b2C3œ,œnameœ:œmessageœ,œoutput_typesœ:[œMessageœ]}",
+        "target": "Agent-Agent1",
+        "targetHandle": "{œfieldNameœ:œinput_valueœ,œidœ:œAgent-Agent1œ,œinputTypesœ:[œMessageœ],œtypeœ:œotherœ}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "OpenAICompatibleModel",
+            "id": "OpenAICompatibleModel-XyZ9",
+            "name": "language_model",
+            "output_types": [
+              "LanguageModel"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "llm",
+            "id": "Agent-Agent1",
+            "inputTypes": [
+              "LanguageModel"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__OpenAICompatibleModel-XyZ9{œdataTypeœ:œOpenAICompatibleModelœ,œidœ:œOpenAICompatibleModel-XyZ9œ,œnameœ:œlanguage_modelœ,œoutput_typesœ:[œLanguageModelœ]}-Agent-Agent1{œfieldNameœ:œllmœ,œidœ:œAgent-Agent1œ,œinputTypesœ:[œLanguageModelœ],œtypeœ:œotherœ}",
+        "selected": false,
+        "source": "OpenAICompatibleModel-XyZ9",
+        "sourceHandle": "{œdataTypeœ:œOpenAICompatibleModelœ,œidœ:œOpenAICompatibleModel-XyZ9œ,œnameœ:œlanguage_modelœ,œoutput_typesœ:[œLanguageModelœ]}",
+        "target": "Agent-Agent1",
+        "targetHandle": "{œfieldNameœ:œllmœ,œidœ:œAgent-Agent1œ,œinputTypesœ:[œLanguageModelœ],œtypeœ:œotherœ}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "Calculator",
+            "id": "Calculator-Calc1",
+            "name": "tool",
+            "output_types": [
+              "Tool"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "tools",
+            "id": "Agent-Agent1",
+            "inputTypes": [
+              "Tool"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__Calculator-Calc1{œdataTypeœ:œCalculatorœ,œidœ:œCalculator-Calc1œ,œnameœ:œtoolœ,œoutput_typesœ:[œToolœ]}-Agent-Agent1{œfieldNameœ:œtoolsœ,œidœ:œAgent-Agent1œ,œinputTypesœ:[œToolœ],œtypeœ:œotherœ}",
+        "selected": false,
+        "source": "Calculator-Calc1",
+        "sourceHandle": "{œdataTypeœ:œCalculatorœ,œidœ:œCalculator-Calc1œ,œnameœ:œtoolœ,œoutput_typesœ:[œToolœ]}",
+        "target": "Agent-Agent1",
+        "targetHandle": "{œfieldNameœ:œtoolsœ,œidœ:œAgent-Agent1œ,œinputTypesœ:[œToolœ],œtypeœ:œotherœ}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "ChatMemory",
+            "id": "ChatMemory-Mem1",
+            "name": "memory",
+            "output_types": [
+              "Memory"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "memory",
+            "id": "Agent-Agent1",
+            "inputTypes": [
+              "Memory"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__ChatMemory-Mem1{œdataTypeœ:œChatMemoryœ,œidœ:œChatMemory-Mem1œ,œnameœ:œmemoryœ,œoutput_typesœ:[œMemoryœ]}-Agent-Agent1{œfieldNameœ:œmemoryœ,œidœ:œAgent-Agent1œ,œinputTypesœ:[œMemoryœ],œtypeœ:œotherœ}",
+        "selected": false,
+        "source": "ChatMemory-Mem1",
+        "sourceHandle": "{œdataTypeœ:œChatMemoryœ,œidœ:œChatMemory-Mem1œ,œnameœ:œmemoryœ,œoutput_typesœ:[œMemoryœ]}",
+        "target": "Agent-Agent1",
+        "targetHandle": "{œfieldNameœ:œmemoryœ,œidœ:œAgent-Agent1œ,œinputTypesœ:[œMemoryœ],œtypeœ:œotherœ}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "Agent",
+            "id": "Agent-Agent1",
+            "name": "message",
+            "output_types": [
+              "Message"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "input_value",
+            "id": "ChatOutput-Out1",
+            "inputTypes": [
+              "Message",
+              "Data",
+              "JSON",
+              "Table"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__Agent-Agent1{œdataTypeœ:œAgentœ,œidœ:œAgent-Agent1œ,œnameœ:œmessageœ,œoutput_typesœ:[œMessageœ]}-ChatOutput-Out1{œfieldNameœ:œinput_valueœ,œidœ:œChatOutput-Out1œ,œinputTypesœ:[œMessageœ,œDataœ,œJSONœ,œTableœ],œtypeœ:œotherœ}",
+        "selected": false,
+        "source": "Agent-Agent1",
+        "sourceHandle": "{œdataTypeœ:œAgentœ,œidœ:œAgent-Agent1œ,œnameœ:œmessageœ,œoutput_typesœ:[œMessageœ]}",
+        "target": "ChatOutput-Out1",
+        "targetHandle": "{œfieldNameœ:œinput_valueœ,œidœ:œChatOutput-Out1œ,œinputTypesœ:[œMessageœ,œDataœ,œJSONœ,œTableœ],œtypeœ:œotherœ}"
+      }
+    ],
+    "viewport": {
+      "x": -40.0,
+      "y": -120.0,
+      "zoom": 0.9
+    }
+  }
+}

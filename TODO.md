@@ -21,10 +21,10 @@ Priorities: **P0** = MVP, **P1** = parity shortly after, **P2** = later.
 
 ## 0. Architecture decisions (before coding the editor)
 
-- [ ] [app] **P0** Backend stack: native `HTTP::Server` + own router vs Kemal shard — decide, document (ADR).
-- [ ] [app] **P0** Frontend stack: React + TypeScript + Vite + React Flow (`@xyflow/react`) — decide, document (ADR).
-- [ ] [app] **P0** Persistence: SQLite (single-file, zero-config) first; PostgreSQL profile later. Decide shard (`crystal-sqlite3` / `pg`).
-- [ ] [app] **P0** Flow JSON schema: versioned graph document (`nodes`, `edges`, `viewport`, `metadata`) + migration policy.
+- [x] [app] **P0** Backend stack **decided**: Kemal on native `HTTP::Server` (see [ADR-0002](adr/0002-stack-kemal-bun-sqlite-postgresql.md)).
+- [x] [app] **P0** Frontend stack **decided**: React + TypeScript + Vite + React Flow (`@xyflow/react`), tooling via **Bun** (package manager, scripts, tests; Vite run under the Bun runtime) — no Node.js (see ADR-0002).
+- [x] [app] **P0** Persistence **decided**: SQLite by default (single-file, zero-config), PostgreSQL via the Docker Compose profile; one logical schema, migrations per dialect (`crystal-sqlite3` / `pg`) — see ADR-0002 and `schemas/README.md`.
+- [x] [app] **P0** Flow JSON schema **proposed**: [`schemas/flow-v1.schema.json`](schemas/flow-v1.schema.json) mirroring Langflow's exported-flow format (top-level `data{nodes,edges,viewport}`, `genericNode`/`noteNode`, `data.node.template/outputs`, structured + œ-encoded edge handles), with a validated example (`examples/flows/simple-agent.flow.json`) and the design rationale + DB mapping in [`schemas/README.md`](schemas/README.md). Remaining: freeze as v1 after the §2 engine's graph types land, plus the migration policy between format versions.
 - [ ] [app] **P0** Execution model: in-process graph interpreter over fibers (topological run, per-vertex streaming events, cancellation, timeouts) — not `spawn`ed external processes.
 - [ ] [app] **P0** Component registry design: how Crystal classes become node definitions (name, category, ports, parameters). Reuse `langchain.cr` metadata (`WithJsonSchema`, tool schemas) via macros/reflection.
 - [ ] [app] **P0** Secrets model: API keys/global variables encrypted at rest vs env-only; storage format and rotation story.
