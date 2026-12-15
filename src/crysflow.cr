@@ -5,3 +5,5 @@
 require "json"
 require "./crysflow/version"
 require "./crysflow/config"
+require "./crysflow/errors"
+require "./crysflow/logging"
