@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: crysflow
+      POSTGRES_PASSWORD: crysflow
+      POSTGRES_DB: crysflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - crysflow_pgdata:/var/lib/postgresql/data
+
+volumes:
+  crysflow_pgdata:

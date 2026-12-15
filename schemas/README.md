@@ -121,7 +121,7 @@ Same logical schema on both engines; the flow graph lives in JSON:
 | `flow_versions` | `id` uuid PK, `flow_id` FK, `data` json, `version` int, `created_at` (backups before component updates, restore points) |
 | `users` | `id` uuid PK, `username` unique, `password_hash`, `is_superuser` bool, timestamps |
 | `api_keys` | `id` uuid PK, `name`, `key_hash` (never stored in clear), `flow_id` FK nullable (per-flow keys), `user_id` FK, `created_at`, `last_used_at` |
-| `global_variables` | `id` uuid PK, `name` unique, `value` text (encrypted at rest for secrets), `is_secret_current` bool, timestamps |
+| `global_variables` | `id` uuid PK, `name` unique, `value` text (encrypted at rest for secrets), `is_secret` bool, timestamps |
 | `runs` | `id` uuid PK, `flow_id` FK, `session_id`, `status` (running/success/error), `inputs`/`outputs` json, `error` text, `tokens_in`/`tokens_out` int, `cost` float, `started_at`/`finished_at` |
 | `vertex_logs` | `id` uuid PK, `run_id` FK, `vertex_id` text, `component_type` text, `inputs`/`outputs` json, `duration_ms` int, `error` text, `created_at` |
 | `files` | `id` uuid PK, `flow_id` FK nullable, `path`, `mime_type`, `size` int, `created_at` |
