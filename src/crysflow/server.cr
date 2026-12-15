@@ -81,8 +81,20 @@ module Crysflow
       nil
     end
 
+    # Serves the built frontend (frontend/dist) when present; the API
+    # routes take precedence (registered first).
+    def self.serve_frontend : Nil
+      dist = ENV["CRYSFLOW_FRONTEND_DIR"]? || "frontend/dist"
+      return unless File.directory?(dist)
+
+      Kemal.config.serve_static = true
+      Kemal.config.public_folder = dist
+      nil
+    end
+
     def self.run(config : Config) : Nil
       configure(config)
+      serve_frontend
 
       level_name = ENV["CRYSFLOW_LOG_LEVEL"]? || (config.env == "development" ? "debug" : "info")
       Logging.setup(Logging.level_for(level_name), json: config.env != "development")

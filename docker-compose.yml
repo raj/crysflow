@@ -1,0 +1,15 @@
+services:
+  crysflow:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      CRYSFLOW_DATABASE_URL: /data/crysflow.db
+      CRYSFLOW_FILES_DIR: /data/files
+      CRYSFLOW_SECRET_KEY: ${CRYSFLOW_SECRET_KEY:-}
+    volumes:
+      - crysflow_data:/data
+    restart: unless-stopped
+
+volumes:
+  crysflow_data:
