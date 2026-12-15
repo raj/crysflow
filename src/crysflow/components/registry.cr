@@ -18,6 +18,7 @@ module Crysflow::Components
     getter info : String
     getter password : Bool
     getter tool_mode : Bool
+    getter multiline : Bool
 
     def initialize(
       @name : String,
@@ -35,6 +36,7 @@ module Crysflow::Components
       @info : String = "",
       @password : Bool = false,
       @tool_mode : Bool = false,
+      @multiline : Bool = false,
     )
       @display_name = display_name || name
     end
@@ -50,6 +52,7 @@ module Crysflow::Components
         "display_name" => JSON::Any.new(display_name),
         "dynamic"      => JSON::Any.new(false),
         "info"         => JSON::Any.new(info),
+        "multiline"    => JSON::Any.new(multiline),
         "list"         => JSON::Any.new(list),
         "name"         => JSON::Any.new(name),
         "password"     => JSON::Any.new(password),

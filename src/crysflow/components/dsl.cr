@@ -22,13 +22,14 @@ module Crysflow::Components
       info : String = "",
       password : Bool = false,
       tool_mode : Bool = false,
+      multiline : Bool = false,
     ) : Param
       Param.new(
         name: name, widget: widget, type: type, display_name: display_name,
         default_value: default, global_variable: global_variable,
         required: required, show: show, advanced: advanced, list: list,
         options: options, input_types: input_types, info: info,
-        password: password, tool_mode: tool_mode)
+        password: password, tool_mode: tool_mode, multiline: multiline)
     end
 
     # Builds a handle (port) Param.
@@ -111,6 +112,17 @@ module Crysflow::Components
   module Registry
     # Explicit boot list: every built-in component class registers here.
     def self.boot! : Nil
+      Crysflow::Components::OpenAICompatibleModel.register!
+      Crysflow::Components::OpenAIModel.register!
+      Crysflow::Components::AnthropicModel.register!
+      Crysflow::Components::OllamaModel.register!
+      Crysflow::Components::EmbeddingsComponent.register!
+      Crysflow::Components::PromptTemplateComponent.register!
+      Crysflow::Components::FewShotPromptComponent.register!
+      Crysflow::Components::StringParserComponent.register!
+      Crysflow::Components::JsonParserComponent.register!
+      Crysflow::Components::StructuredOutputComponent.register!
+      Crysflow::Components::TypeConvertComponent.register!
       Crysflow::Engine::ChatInputComponent.register!
       Crysflow::Engine::ChatOutputComponent.register!
       Crysflow::Engine::TextInputComponent.register!
