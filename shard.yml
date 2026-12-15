@@ -11,3 +11,16 @@ authors:
 crystal: ">= 1.18.0"
 
 license: MIT
+
+dependencies:
+  langchain:
+    path: ../langchain.cr        # dev: path dependency; releases pin a github tag
+  kemal:
+    github: kemalcr/kemal
+    version: 1.15.0
+  sqlite3:
+    github: crystal-lang/crystal-sqlite3
+    version: 0.24.0
+  pg:
+    github: will/crystal-pg
+    version: 0.32.0
