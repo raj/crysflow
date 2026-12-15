@@ -89,6 +89,17 @@ module Crysflow
     end
   end
 
+  # 405 — path exists, method not allowed.
+  class MethodNotAllowedError < Error
+    def initialize(message : String, details : Hash(String, JSON::Any) = {} of String => JSON::Any)
+      super(405, message, details)
+    end
+
+    def error_type : String
+      "method_not_allowed"
+    end
+  end
+
   # 401 — missing or invalid credentials.
   class UnauthorizedError < Error
     def initialize(message : String, details : Hash(String, JSON::Any) = {} of String => JSON::Any)

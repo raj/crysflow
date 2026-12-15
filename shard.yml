@@ -12,6 +12,10 @@ crystal: ">= 1.18.0"
 
 license: MIT
 
+targets:
+  crysflow:
+    main: src/main.cr
+
 dependencies:
   langchain:
     path: ../langchain.cr        # dev: path dependency; releases pin a github tag

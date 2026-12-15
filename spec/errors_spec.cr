@@ -7,6 +7,7 @@ describe Crysflow::Error do
     {Crysflow::ConflictError.new("stale"), 409, "conflict"},
     {Crysflow::ValidationError.new("invalid graph"), 422, "validation_error"},
     {Crysflow::UpstreamError.new("provider down"), 502, "upstream_error"},
+    {Crysflow::MethodNotAllowedError.new("nope"), 405, "method_not_allowed"},
     {Crysflow::UnauthorizedError.new("no key"), 401, "unauthorized"},
     {Crysflow::ForbiddenError.new("not yours"), 403, "forbidden"},
   ]

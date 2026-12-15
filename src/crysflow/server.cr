@@ -1,0 +1,64 @@
+module Crysflow
+  # Server state and bootstrap (IMPLEMENTATION_1_2.md §1.6).
+  #
+  # Routes are registered at require time (Kemal DSL); they read the
+  # configuration and database through this module at request time, which
+  # keeps the app testable via `call_request_on_app` (see spec/support/app.cr).
+  module Server
+    @@config : Config?
+    @@database : ::DB::Database?
+
+    def self.config : Config
+      @@config || raise Error.new(500, "server not configured: call Crysflow::Server.configure first")
+    end
+
+    def self.database : ::DB::Database
+      @@database || raise Error.new(500, "database not configured: call Crysflow::Server.configure first")
+    end
+
+    # Test/internal hook: swap the database handle (e.g. a closed DB to
+    # exercise the degraded-health path).
+    def self.database=(db : ::DB::Database?) : Nil
+      @@database = db
+    end
+
+    def self.configure(config : Config) : Nil
+      @@config = config
+      @@database = DB.connect(config)
+      DB.migrate!(database, config.store)
+    end
+
+    def self.run(config : Config) : Nil
+      configure(config)
+
+      level_name = ENV["CRYSFLOW_LOG_LEVEL"]? || (config.env == "development" ? "debug" : "info")
+      Logging.setup(Logging.level_for(level_name), json: config.env != "development")
+
+      Kemal.config.port = config.port
+      Kemal.config.host_binding = config.host
+      Kemal.config.env = config.env
+      Kemal.config.show_exceptions = config.env == "development"
+      Kemal.run
+    end
+  end
+end
+
+# Request id + access log (IMPLEMENTATION_1_2.md §1.4).
+before_all do |env|
+  request_id = Crysflow::Logging.new_request_id
+  env.set "crysflow.request_id", request_id
+  env.response.headers["X-Request-Id"] = request_id
+end
+
+after_all do |env|
+  next if Crysflow::Server.config.env == "test"
+
+  fields = {
+    "method"      => JSON::Any.new(env.request.method),
+    "path"        => JSON::Any.new(env.request.path),
+    "status"      => JSON::Any.new(env.response.status_code),
+    "request_id"  => JSON::Any.new(env.get("crysflow.request_id").to_s),
+    "duration_ms" => JSON::Any.new(0),
+  }
+  STDOUT.puts Crysflow::Logging.json_line(Log::Severity::Info, "request", fields)
+end
