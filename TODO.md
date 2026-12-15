@@ -24,7 +24,7 @@ Priorities: **P0** = MVP, **P1** = parity shortly after, **P2** = later.
 - [x] [app] **P0** Backend stack **decided**: Kemal on native `HTTP::Server` (see [ADR-0002](adr/0002-stack-kemal-bun-sqlite-postgresql.md)).
 - [x] [app] **P0** Frontend stack **decided**: React + TypeScript + Vite + React Flow (`@xyflow/react`), tooling via **Bun** (package manager, scripts, tests; Vite run under the Bun runtime) — no Node.js (see ADR-0002).
 - [x] [app] **P0** Persistence **decided**: SQLite by default (single-file, zero-config), PostgreSQL via the Docker Compose profile; one logical schema, migrations per dialect (`crystal-sqlite3` / `pg`) — see ADR-0002 and `schemas/README.md`.
-- [x] [app] **P0** Flow JSON schema **proposed**: [`schemas/flow-v1.schema.json`](schemas/flow-v1.schema.json) mirroring Langflow's exported-flow format (top-level `data{nodes,edges,viewport}`, `genericNode`/`noteNode`, `data.node.template/outputs`, structured + œ-encoded edge handles), with a validated example (`examples/flows/simple-agent.flow.json`) and the design rationale + DB mapping in [`schemas/README.md`](schemas/README.md). Migration policy **decided**: additive changes within a major version, migrator chain between majors (see [ADR-0003](adr/0003-execution-registry-secrets-sandbox.md)). Remaining: freeze the format as v1.0 once the §2 engine's graph types land.
+- [x] [app] **P0** Flow JSON schema **proposed**: [`schemas/flow-v1.schema.json`](schemas/flow-v1.schema.json) mirroring Langflow's exported-flow format (top-level `data{nodes,edges,viewport}`, `genericNode`/`noteNode`, `data.node.template/outputs`, structured + œ-encoded edge handles), with a validated example (`examples/flows/simple-agent.flow.json`) and the design rationale + DB mapping in [`schemas/README.md`](schemas/README.md). Migration policy **decided**: additive changes within a major version, migrator chain between majors (see [ADR-0003](adr/0003-execution-registry-secrets-sandbox.md)). Done: frozen as v1.0 with the §2 engine graph types (IMPLEMENTATION_1_2.md).
 - [x] [app] **P0** Execution model **decided**: in-process graph interpreter over fibers (topological run, per-vertex streaming events, cancellation + per-vertex timeouts, cycles rejected — loops go through the Loop component); external processes only for custom components per ADR-0001. See [ADR-0003](adr/0003-execution-registry-secrets-sandbox.md).
 - [x] [app] **P0** Component registry **decided**: macro DSL in CrysFlow generating node definitions (name, category, ports, parameters) from Crystal classes, reusing `langchain.cr` metadata (`WithJsonSchema`, tool schemas) — no hand-written per-component JSON. See ADR-0003.
 - [x] [app] **P0** Secrets model **decided**: API keys/global variables encrypted at rest (AES-GCM, master key from `CRYSFLOW_SECRET_KEY` env), env-only deployment mode supported; key rotation (re-encryption job) deferred to P2. See ADR-0003.
@@ -36,25 +36,25 @@ Priorities: **P0** = MVP, **P1** = parity shortly after, **P2** = later.
 
 > Step-by-step implementation plan for §1 and §2: [IMPLEMENTATION_1_2.md](IMPLEMENTATION_1_2.md).
 
-- [ ] [app] **P0** Server skeleton: config from env (`.env` supported), structured logging, typed JSON error format.
-- [ ] [app] **P0** Health/version endpoints (`/health`, `/api/v1/version`…).
-- [ ] [app] **P0** OpenAPI specification for the whole REST API (source of truth for frontend + snippets).
-- [ ] [app] **P0** `langchain.cr` consumed as a path dependency (`../langchain.cr`) in dev, versioned shard dependency for releases.
-- [ ] [app] **P0** CI: Crystal specs + build, frontend typecheck/build, link checks on docs.
-- [ ] [app] **P1** Single-binary release: Crystal server embedding the built frontend assets (one `crysflow` binary to run).
+- [x] [app] **P0** Server skeleton: config from env (`.env` supported), structured logging, typed JSON error format.
+- [x] [app] **P0** Health/version endpoints (`/health`, `/api/v1/version`…).
+- [x] [app] **P0** OpenAPI specification for the whole REST API (source of truth for frontend + snippets).
+- [x] [app] **P0** `langchain.cr` consumed as a path dependency (`../langchain.cr`) in dev, versioned shard dependency for releases.
+- [x] [app] **P0** CI: Crystal specs + build, frontend typecheck/build, link checks on docs.
+- [x] [app] **P1** Single-binary release: Crystal server embedding the built frontend assets (one `crysflow` binary to run).
 
 ## 2. Flow model & execution engine
 
-- [ ] [app] **P0** Graph types: `Flow`, `Node`, `Edge`, `Port` (typed, colored), parameters with defaults; JSON (de)serialization.
-- [ ] [ ] **P0** Graph validation: unknown ports, incompatible port types, orphan/cycle detection with editor-friendly error messages.
-- [ ] [app] **P0** Topological execution; LangFlow-style "tweaks" (override any node parameter per run from API/Playground).
-- [ ] [app] **P0** Freeze/unfreeze: cache a component's (and upstream's) last output, skip re-running on later runs.
-- [ ] [app] **P0** Run a single component (`build_vertex` equivalent) from the editor.
-- [ ] [app] **P0** Inspect output/logs of a single component run.
-- [ ] [app] **P0** Streaming run events over SSE: run/vertex start-end, token deltas, tool calls/results, errors — mapped from `langchain.cr` `chain.stream` / `agent.run_stream` / callbacks.
-- [ ] [app] **P0** `session_id` handling: conversation memory persisted per session across runs.
-- [ ] [app] **P1** Run cancellation and per-vertex timeouts.
-- [ ] [app] **P1** Concurrent runs of the same flow (fiber-safe execution, no shared mutable state between runs).
+- [x] [app] **P0** Graph types: `Flow`, `Node`, `Edge`, `Port` (typed, colored), parameters with defaults; JSON (de)serialization.
+- [x] [ ] **P0** Graph validation: unknown ports, incompatible port types, orphan/cycle detection with editor-friendly error messages.
+- [x] [app] **P0** Topological execution; LangFlow-style "tweaks" (override any node parameter per run from API/Playground).
+- [x] [app] **P0** Freeze/unfreeze: cache a component's (and upstream's) last output, skip re-running on later runs.
+- [x] [app] **P0** Run a single component (`build_vertex` equivalent) from the editor.
+- [x] [app] **P0** Inspect output/logs of a single component run.
+- [x] [app] **P0** Streaming run events over SSE: run/vertex start-end, token deltas, tool calls/results, errors — mapped from `langchain.cr` `chain.stream` / `agent.run_stream` / callbacks.
+- [x] [app] **P0** `session_id` handling: conversation memory persisted per session across runs.
+- [x] [app] **P1** Run cancellation and per-vertex timeouts.
+- [x] [app] **P1** Concurrent runs of the same flow (fiber-safe execution, no shared mutable state between runs).
 
 ## 3. Component system
 
