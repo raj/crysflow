@@ -258,17 +258,18 @@ module Crysflow::Components
       method = (args["method"]?.try(&.as_s?) || @method).upcase
       body = args["body"]?.try(&.as_s?) || @body
 
+      uri = DataSupport.guarded_url(url)
       hdrs = HTTP::Headers.new
       @headers.each { |k, v| hdrs[k] = v }
       response = case method
-                 when "POST"   then HTTP::Client.post(url, headers: hdrs, body: body)
-                 when "PUT"    then HTTP::Client.put(url, headers: hdrs, body: body)
-                 when "PATCH"  then HTTP::Client.patch(url, headers: hdrs, body: body)
-                 when "DELETE" then HTTP::Client.delete(url, headers: hdrs)
-                 else               HTTP::Client.get(url, headers: hdrs)
+                 when "POST"   then HTTP::Client.post(uri, headers: hdrs, body: body)
+                 when "PUT"    then HTTP::Client.put(uri, headers: hdrs, body: body)
+                 when "PATCH"  then HTTP::Client.patch(uri, headers: hdrs, body: body)
+                 when "DELETE" then HTTP::Client.delete(uri, headers: hdrs)
+                 else               HTTP::Client.get(uri, headers: hdrs)
                  end
-      "HTTP #{response.status_code}\n#{response.body}"
-    rescue ex : JSON::ParseException | URI::Error | Socket::Error | IO::Error
+      "HTTP #{response.status_code}\n#{response.body[0, 100_000]}"
+    rescue ex : JSON::ParseException | URI::Error | Socket::Error | IO::Error | Crysflow::ForbiddenError
       "error: #{ex.message}"
     end
   end

@@ -48,6 +48,10 @@ module Crysflow
       row ? flow_from_row(row) : nil
     end
 
+    def version_of(id : String) : Int32?
+      fetch_row?(id).try(&.version)
+    end
+
     def list(search : String? = nil, folder_id : String? = nil) : Array(Flow::Flow)
       search_term = search && !search.empty? ? search : nil
       ids =

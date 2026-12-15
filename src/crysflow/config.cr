@@ -65,7 +65,9 @@ module Crysflow
         store: store,
         database_url: database_url,
         secret_key: secret_key,
-        allow_custom_components: parse_bool("CRYSFLOW_ALLOW_CUSTOM_COMPONENTS", get.call("CRYSFLOW_ALLOW_CUSTOM_COMPONENTS"), true),
+        # Custom components are OFF by default outside development: compiling
+        # and running user code must be an explicit opt-in (review finding #1).
+        allow_custom_components: parse_bool("CRYSFLOW_ALLOW_CUSTOM_COMPONENTS", get.call("CRYSFLOW_ALLOW_CUSTOM_COMPONENTS"), env_name == "development"),
         allow_code_execution: parse_bool("CRYSFLOW_ALLOW_CODE_EXECUTION", get.call("CRYSFLOW_ALLOW_CODE_EXECUTION"), false),
       )
     end

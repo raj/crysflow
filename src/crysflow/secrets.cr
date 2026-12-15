@@ -135,6 +135,28 @@ module Crysflow
       existed
     end
 
+    # Snapshot for one run: DB rows (decrypted) merged under the live
+    # server view, then process env as fallback. Returns a fresh hash so
+    # concurrent runs never observe each other's mutations.
+    def self.snapshot(db : ::DB::Database) : Hash(String, String)
+      result = {} of String => String
+      ENV.each { |k, v| result[k] = v }
+      begin
+        rows = db.query_all("SELECT name, value, is_secret FROM global_variables", as: {String, String, Int32})
+        rows.each do |(name, stored, is_secret)|
+          begin
+            result[name] = is_secret == 1 ? Secrets.decrypt(stored) : stored
+          rescue Crysflow::Error
+            # leave env value in place
+          end
+        end
+      rescue Exception
+        # DB unavailable: env + memory only
+      end
+      Server.global_variables.each { |k, v| result[k] = v }
+      result
+    end
+
     def self.load_into_server(db : ::DB::Database) : Nil
       rows = db.query_all("SELECT name, value, is_secret FROM global_variables", as: {String, String, Int32})
       rows.each do |(name, stored, is_secret)|

@@ -58,22 +58,37 @@ export default function App() {
     api.health().catch(() => undefined);
   }, []);
 
-  // Debounced autosave while editing.
+  // Debounced, single-flight autosave: edits made during a save re-queue
+  // one more save instead of being clobbered by markSaved. The server is
+  // the source of truth for the version counter.
+  const savingRef = React.useRef(false);
   useEffect(() => {
     if (!dirty || !flow) return;
     const timer = setTimeout(async () => {
+      if (savingRef.current) return;
+      savingRef.current = true;
       try {
+        let savedVersion = useEditorStore.getState().version;
         if (flowId) {
-          await api.updateFlow(flowId, { ...flow, version_token: useEditorStore.getState().version });
+          const updated = await api.updateFlow(flowId, { ...flow, version_token: savedVersion }) as Record<string, unknown>;
+          savedVersion = Number(updated["version"] ?? savedVersion + 1);
         } else {
           const created = await api.createFlow(flow);
           const newId = (created.flow as Record<string, unknown>)["id"] as string;
           useEditorStore.setState({ flowId: newId });
+          savedVersion = 1;
         }
-        markSaved(useEditorStore.getState().version + 1);
         setSaveError(null);
+        const stillDirty = useEditorStore.getState().dirty;
+        markSaved(savedVersion);
+        if (stillDirty) {
+          // Edits landed during the flight: stay dirty so the effect re-runs.
+          useEditorStore.setState({ dirty: true });
+        }
       } catch (e) {
         setSaveError(String(e));
+      } finally {
+        savingRef.current = false;
       }
     }, 800);
     return () => clearTimeout(timer);

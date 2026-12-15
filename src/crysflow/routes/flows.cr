@@ -16,7 +16,8 @@ module Crysflow
       Flow::Flow.from_json(body)
     end
 
-    def self.summary(flow : Flow::Flow, version : Int32 = 1) : Hash(String, JSON::Any)
+    def self.summary(flow : Flow::Flow, version : Int32? = nil) : Hash(String, JSON::Any)
+      version ||= repository.version_of(flow.id.not_nil!) || 1
       {
         "id"          => JSON::Any.new(flow.id),
         "name"        => JSON::Any.new(flow.name),
@@ -60,9 +61,12 @@ end
 get "/api/v1/flows/:id" do |env|
   env.response.content_type = "application/json"
   id = env.params.url["id"]
-  flow = Crysflow::FlowRoutes.repository.get(id) ||
+  repository = Crysflow::FlowRoutes.repository
+  flow = repository.get(id) ||
          (raise Crysflow::NotFoundError.new("flow #{id.inspect} not found"))
-  flow.to_json
+  document = flow.to_json_object
+  document["version"] = JSON::Any.new(repository.version_of(id) || 1)
+  document.to_json
 end
 
 put "/api/v1/flows/:id" do |env|
@@ -77,7 +81,10 @@ put "/api/v1/flows/:id" do |env|
   rescue ex : Crysflow::FlowRepository::Conflict
     raise Crysflow::ConflictError.new(ex.message || "conflict")
   end
-  updated.to_json
+  document = updated.to_json_object
+  document["version"] = JSON::Any.new(
+    Crysflow::FlowRoutes.repository.version_of(id) || (expected || 0) + 1)
+  document.to_json
 end
 
 delete "/api/v1/flows/:id" do |env|

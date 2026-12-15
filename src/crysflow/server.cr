@@ -32,12 +32,24 @@ module Crysflow
       ENV["CRYSFLOW_FILES_DIR"]? || File.join(Dir.tempdir, "crysflow-files")
     end
 
-    # Absolute path of a flow file by name; `..` segments are rejected.
+    # Absolute path of a flow file by name; `..` segments are rejected and
+    # the resolved path is prefix-checked against the files root (symlink
+    # escapes included, when the target exists).
     def self.flows_files_path(name : String) : String
-      if name.includes?("..")
+      if name.empty? || name.includes?("..") || name.starts_with?("/")
         raise Crysflow::BadRequestError.new("invalid file name: #{name.inspect}")
       end
-      File.join(files_root, name)
+      joined = File.join(files_root, name)
+      if File.exists?(joined)
+        real_root = File.exists?(files_root) ? File.realpath(files_root) : files_root
+        real = File.realpath(joined)
+        unless real == real_root || real.starts_with?(real_root + File::SEPARATOR)
+          raise Crysflow::ForbiddenError.new("file escapes the files area: #{name.inspect}")
+        end
+        real
+      else
+        joined
+      end
     end
 
     def self.config : Config

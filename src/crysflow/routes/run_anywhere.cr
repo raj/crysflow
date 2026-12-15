@@ -84,6 +84,8 @@ end
 
 post "/api/v1/mcp" do |env|
   env.response.content_type = "application/json"
+  # MCP tool execution goes through the same key gate as run endpoints.
+  Crysflow::ApiKeys.authorize!(env, "*")
   request = Crysflow::RunRoutes.body_json(env)
   flows = Crysflow::FlowRoutes.repository.list
   response = Crysflow::McpServer.handle(request, flows, ->(flow : Crysflow::Flow::Flow, arguments : JSON::Any) {
@@ -186,14 +188,15 @@ post "/api/v1/variables" do |env|
   name = body["name"]?.try(&.as_s?) ||
          (raise Crysflow::BadRequestError.new("variable name is required"))
   value = body["value"]?.try(&.as_s?) || ""
-  Crysflow::Server.global_variables[name] = value
-  {"name" => JSON::Any.new(name)}.to_json
+  secret = body["secret"]?.try(&.as_bool?) || true
+  Crysflow::GlobalVariables.set(Crysflow::Server.database, name, value, secret)
+  {"name" => JSON::Any.new(name), "encrypted" => JSON::Any.new(secret)}.to_json
 end
 
 delete "/api/v1/variables/:name" do |env|
   env.response.content_type = "application/json"
   name = env.params.url["name"]
-  existed = !Crysflow::Server.global_variables.delete(name).nil?
+  existed = Crysflow::GlobalVariables.delete(Crysflow::Server.database, name)
   raise Crysflow::NotFoundError.new("variable #{name.inspect} not found") unless existed
 
   {"deleted" => JSON::Any.new(name)}.to_json

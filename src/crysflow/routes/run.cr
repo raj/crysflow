@@ -30,10 +30,12 @@ module Crysflow
       warnings = [] of Crysflow::Engine::Tweaks::Warning
       overrides = Crysflow::Engine::Tweaks.prepare(flow.graph, tweaks_raw, warnings)
 
+      timeout_raw = obj["timeout_ms"]?.try(&.as_i64?)
       context = Engine::RunContext.new(
         flow_id: flow.id || flow.name,
         session_id: session_id,
-        variables: Server.global_variables,
+        variables: GlobalVariables.snapshot(Server.database),
+        timeout: timeout_raw ? timeout_raw.milliseconds : 10.minutes,
       )
       context.tweak_overrides = overrides
 

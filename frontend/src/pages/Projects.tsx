@@ -30,7 +30,8 @@ export default function Projects() {
   const open = async (id: string) => {
     try {
       const doc = await api.getFlow(id);
-      openFlow(id, doc as never, Number((doc as Record<string, unknown>)["version"] ?? 1));
+      const summaryVersion = flows.find((f) => f.id === id)?.version;
+      openFlow(id, doc as never, Number((doc as Record<string, unknown>)["version"] ?? summaryVersion ?? 1));
     } catch (e) {
       setError(String(e));
     }

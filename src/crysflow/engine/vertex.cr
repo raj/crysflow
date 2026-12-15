@@ -32,6 +32,8 @@ module Crysflow::Engine
       # Per-run tweaks override resolved values (secrets bound to variables
       # were already validated/filtered by Tweaks.validate).
       Tweaks.apply(node.id, fields, context.tweak_overrides[node.id]?)
+
+      # Run-scoped snapshot of variables (no aliasing of the server hash).
       Inputs.new(context, fields: fields, edges: edge_inputs)
     end
 
@@ -53,7 +55,7 @@ module Crysflow::Engine
       emit.call(RunEvent.new(RunEvent::Kind::VertexStarted, context.run_id, vertex_id: node.id,
         data: RunEvent.obj({
           "component" => JSON::Any.new(node.type),
-          "inputs"    => inputs_summary(inputs),
+          "inputs"    => inputs_summary(node, inputs),
         })))
 
       started = Time.monotonic
@@ -82,9 +84,19 @@ module Crysflow::Engine
       value
     end
 
-    private def self.inputs_summary(inputs : Inputs) : JSON::Any
+    # Secret-bound fields (password widgets, secret type, or a global
+    # variable reference) are redacted from every event/log projection.
+    private def self.inputs_summary(node : Crysflow::Flow::Node, inputs : Inputs) : JSON::Any
       fields = {} of String => JSON::Any
-      inputs.fields.each { |k, v| fields[k] = v }
+      inputs.fields.each do |k, v|
+        if field = node.field(k)
+          if field.type == "secret" || field.global_variable
+            fields[k] = JSON::Any.new("•••")
+            next
+          end
+        end
+        fields[k] = v
+      end
       edges = {} of String => JSON::Any
       inputs.edges.each do |k, values|
         edges[k] = JSON::Any.new(values.map { |pv| pv.to_json_value })

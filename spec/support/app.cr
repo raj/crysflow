@@ -36,9 +36,11 @@ def json_request(method : String, path : String) : TestResponse
   )
 end
 
-# Fresh in-memory app configuration; migrates the schema.
+# Fresh in-memory app configuration; migrates the schema. A test master
+# key is always set so encrypted variables work in specs.
 def configure_test_app : Crysflow::Config
-  config = Crysflow::Config.new(env: "test", database_url: ":memory:")
+  config = Crysflow::Config.new(env: "test", database_url: ":memory:",
+    secret_key: Base64.strict_encode(Bytes.new(32, 9_u8)))
   Crysflow::Server.configure(config)
   config
 end

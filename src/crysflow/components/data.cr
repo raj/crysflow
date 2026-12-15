@@ -285,16 +285,34 @@ module Crysflow::Components
     end
 
     def __output_data(inputs : Crysflow::Engine::Inputs, sink : Proc(JSON::Any, Nil)) : Crysflow::Engine::PortValue
-      root = inputs.field_str("path")
+      requested = inputs.field_str("path")
       pattern = inputs.field_str("glob", "**/*.{txt,md}")
+
+      # Jail: the requested directory must resolve (symlinks included)
+      # inside the server's files root (review finding #3).
+      root = Server.flows_files_path(requested)
+      unless File.directory?(root)
+        raise Crysflow::UpstreamError.new("directory not found: #{requested.inspect}",
+          {"path" => JSON::Any.new(requested)})
+      end
+      real_root = File.realpath(root)
+      unless real_root.starts_with?(File.realpath(Server.files_root))
+        raise Crysflow::ForbiddenError.new("directory is outside the files area: #{requested.inspect}")
+      end
+
       docs = [] of LangChain::Core::Document
-      Dir.glob(File.join(root, pattern)).each do |path|
+      Dir.glob(File.join(real_root, pattern)).each do |path|
         next unless File.file?(path)
 
-        docs << LangChain::Core::Document.new(File.read(path),
-          metadata: {"source" => JSON::Any.new(path)})
-      rescue ex : File::Error
-        # skip unreadable entries
+        real = File.realpath(path)
+        next unless real.starts_with?(real_root)
+
+        begin
+          docs << LangChain::Core::Document.new(File.read(real),
+            metadata: {"source" => JSON::Any.new(File.basename(real))})
+        rescue ex : File::Error
+          # skip unreadable entries
+        end
       end
       DataSupport.documents_value(docs)
     end

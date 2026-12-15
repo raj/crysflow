@@ -60,15 +60,92 @@ module Crysflow::Components
       texts
     end
 
+    # SSRF guard: http/https only, no private/link-local/loopback targets
+    # unless CRYSFLOW_ALLOW_PRIVATE_URLS=true. Response size and timeouts
+    # are bounded.
+    MAX_HTTP_BYTES = 5_000_000
+
+    def self.guarded_url(raw_url : String) : URI
+      uri = URI.parse(raw_url)
+      scheme = uri.scheme || ""
+      unless scheme == "http" || scheme == "https"
+        raise Crysflow::ForbiddenError.new("only http/https URLs are allowed: #{raw_url.inspect}")
+      end
+      host = uri.hostname || raise Crysflow::BadRequestError.new("URL has no host: #{raw_url.inspect}")
+
+      allow_private = ENV["CRYSFLOW_ALLOW_PRIVATE_URLS"]? == "true"
+      unless allow_private
+        if private_host?(host)
+          raise Crysflow::ForbiddenError.new("URL host is private or local: #{host.inspect}")
+        end
+        # DNS resolution check: resolve via getaddrinfo through a TCP probe
+        # is racy (rebinding); the literal-host check above plus the
+        # no-redirect policy below covers the common SSRF vectors. Full
+        # resolve-and-pin is future work (documented in the plan).
+      end
+      uri
+    end
+
+    def self.private_host?(host : String) : Bool
+      return true if host == "localhost" || host.ends_with?(".local") || host.ends_with?(".internal")
+
+      if ip = Socket::IPAddress.parse(host)
+        return private_ip?(ip)
+      end
+      false
+    end
+
+    def self.private_ip?(ip : Socket::IPAddress) : Bool
+      octets = ip.address.to_slice
+      return true if octets.size != 4 && octets.size != 16
+
+      if octets.size == 4
+        a = octets[0]
+        b = octets[1]
+        return true if a == 10
+        return true if a == 127
+        return true if a == 172 && (16..31).includes?(b)
+        return true if a == 192 && b == 168
+        return true if a == 169 && b == 254
+        return true if a == 0
+        false
+      else
+        # IPv6: loopback ::1, unique-local fc00::/7, link-local fe80::/10
+        return true if octets[0] == 0xfe && (octets[1] & 0xc0) == 0x80
+        return true if (octets[0] & 0xfe) == 0xfc
+        octets == Bytes[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+      end
+    end
+
     def self.http_get(url : String, headers : Hash(String, String) = {} of String => String) : String
+      uri = guarded_url(url)
       hdrs = HTTP::Headers.new
       headers.each { |k, v| hdrs[k] = v }
-      response = HTTP::Client.get(url, headers: hdrs)
-      unless response.status.success?
-        raise Crysflow::UpstreamError.new("GET #{url} failed with HTTP #{response.status_code}",
-          {"url" => JSON::Any.new(url), "status" => JSON::Any.new(response.status_code)})
+      captured_status : HTTP::Status? = nil
+      body_text = HTTP::Client.get(uri, headers: hdrs) do |resp|
+        captured_status = resp.status
+        io = IO::Memory.new
+        remaining = MAX_HTTP_BYTES.to_i64
+        buffer = Bytes.new(16_384)
+        loop do
+          n = resp.body_io.read(buffer)
+          break if n == 0
+
+          remaining -= n
+          if remaining < 0
+            raise Crysflow::UpstreamError.new("response too large (> #{MAX_HTTP_BYTES} bytes)",
+              {"url" => JSON::Any.new(url)})
+          end
+          io.write(buffer[0, n])
+        end
+        io.to_s
       end
-      response.body
+      status = captured_status.not_nil!
+      unless status.success?
+        raise Crysflow::UpstreamError.new("GET #{url} failed with HTTP #{status.code}",
+          {"url" => JSON::Any.new(url), "status" => JSON::Any.new(status.code)})
+      end
+      body_text
     rescue ex : URI::Error | Socket::Error | IO::Error
       raise Crysflow::UpstreamError.new("GET #{url} failed: #{ex.message}",
         {"url" => JSON::Any.new(url)})
