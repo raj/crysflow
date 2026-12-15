@@ -24,13 +24,13 @@ Priorities: **P0** = MVP, **P1** = parity shortly after, **P2** = later.
 - [x] [app] **P0** Backend stack **decided**: Kemal on native `HTTP::Server` (see [ADR-0002](adr/0002-stack-kemal-bun-sqlite-postgresql.md)).
 - [x] [app] **P0** Frontend stack **decided**: React + TypeScript + Vite + React Flow (`@xyflow/react`), tooling via **Bun** (package manager, scripts, tests; Vite run under the Bun runtime) — no Node.js (see ADR-0002).
 - [x] [app] **P0** Persistence **decided**: SQLite by default (single-file, zero-config), PostgreSQL via the Docker Compose profile; one logical schema, migrations per dialect (`crystal-sqlite3` / `pg`) — see ADR-0002 and `schemas/README.md`.
-- [x] [app] **P0** Flow JSON schema **proposed**: [`schemas/flow-v1.schema.json`](schemas/flow-v1.schema.json) mirroring Langflow's exported-flow format (top-level `data{nodes,edges,viewport}`, `genericNode`/`noteNode`, `data.node.template/outputs`, structured + œ-encoded edge handles), with a validated example (`examples/flows/simple-agent.flow.json`) and the design rationale + DB mapping in [`schemas/README.md`](schemas/README.md). Remaining: freeze as v1 after the §2 engine's graph types land, plus the migration policy between format versions.
-- [ ] [app] **P0** Execution model: in-process graph interpreter over fibers (topological run, per-vertex streaming events, cancellation, timeouts) — not `spawn`ed external processes.
-- [ ] [app] **P0** Component registry design: how Crystal classes become node definitions (name, category, ports, parameters). Reuse `langchain.cr` metadata (`WithJsonSchema`, tool schemas) via macros/reflection.
-- [ ] [app] **P0** Secrets model: API keys/global variables encrypted at rest vs env-only; storage format and rotation story.
+- [x] [app] **P0** Flow JSON schema **proposed**: [`schemas/flow-v1.schema.json`](schemas/flow-v1.schema.json) mirroring Langflow's exported-flow format (top-level `data{nodes,edges,viewport}`, `genericNode`/`noteNode`, `data.node.template/outputs`, structured + œ-encoded edge handles), with a validated example (`examples/flows/simple-agent.flow.json`) and the design rationale + DB mapping in [`schemas/README.md`](schemas/README.md). Migration policy **decided**: additive changes within a major version, migrator chain between majors (see [ADR-0003](adr/0003-execution-registry-secrets-sandbox.md)). Remaining: freeze the format as v1.0 once the §2 engine's graph types land.
+- [x] [app] **P0** Execution model **decided**: in-process graph interpreter over fibers (topological run, per-vertex streaming events, cancellation + per-vertex timeouts, cycles rejected — loops go through the Loop component); external processes only for custom components per ADR-0001. See [ADR-0003](adr/0003-execution-registry-secrets-sandbox.md).
+- [x] [app] **P0** Component registry **decided**: macro DSL in CrysFlow generating node definitions (name, category, ports, parameters) from Crystal classes, reusing `langchain.cr` metadata (`WithJsonSchema`, tool schemas) — no hand-written per-component JSON. See ADR-0003.
+- [x] [app] **P0** Secrets model **decided**: API keys/global variables encrypted at rest (AES-GCM, master key from `CRYSFLOW_SECRET_KEY` env), env-only deployment mode supported; key rotation (re-encryption job) deferred to P2. See ADR-0003.
 - [x] [app] **P1** Custom components model **decided**: hybrid (see [ADR-0001](adr/0001-hybrid-custom-components.md)) — pure components compiled server-side to WASM via the `wesh`/crystal-js toolchain (proven in `flock/web`), IO/LLM components compiled to native helper processes; compile-time registration kept for built-ins only.
 - [ ] [app] **P1** Validate the decision with two spikes: a pure parser component compiled to WASM and loaded by wasmtime, and a native helper process speaking JSON-RPC over stdio — measure compile latency and pin down the component ABI.
-- [ ] [app] **P1** Code-execution tools (Python REPL equivalent): sandbox strategy (no sandbox / container / external process) — security decision.
+- [x] [app] **P1** Code-execution tools (Python REPL equivalent) **decided**: native helper process compiled on demand (ADR-0001 IO pipeline), resource limits, **disabled by default** on public servers, no arbitrary shell. See ADR-0003.
 
 ## 1. Foundations
 
@@ -71,7 +71,7 @@ Priorities: **P0** = MVP, **P1** = parity shortly after, **P2** = later.
 - [ ] [app] **P0** Chat Output.
 - [ ] [app] **P0** Text Input / Text Output.
 - [ ] [app] **P1** File input component + flow file management (upload/download).
-- [ ] [app] **P1** Data/Table input & output components (DataFrame equivalent — decide Crystal representation).
+- [ ] [app] **P1** Data/Table input & output components: `Data` = free-form JSON object (Langflow-style), with optional typed columns declared per component (ADR-0003).
 - [ ] [app] **P2** Image/audio/video input components (needs multimodal messages in `[lib]`).
 
 ### Prompts
@@ -102,10 +102,10 @@ Priorities: **P0** = MVP, **P1** = parity shortly after, **P2** = later.
 - [ ] [lib] **P0** Character / Recursive / Markdown text splitters — done, expose them.
 - [ ] [app] **P0** Text-splitter components with separator/overlap parameters.
 - [ ] [app] **P1** Document loaders: File (txt/md), CSV, JSON, Directory, URL/web page.
-- [ ] [lib] **P1** PDF loader/parser (new `[lib]` capability; Crystal PDF text extraction is the hard part).
+- [ ] [lib] **P1** PDF loader/parser: subprocess-adapter interface first (`pdftotext`/`mutool` when available, explicit error otherwise); pure-Crystal extraction only if the adapter proves insufficient (ADR-0003).
 - [ ] [app] **P1** Web search loaders/tools: Wikipedia, Tavily/Serper/Brave (API-key based).
 - [ ] [lib] **P0** `InMemoryVectorStore` + retriever + metadata filters — done, expose them.
-- [ ] [lib] **P1** Persistent/high-performance stores behind `BaseVectorStore`: Qdrant, Chroma, PGVector (choose order; each needs a Crystal client or raw HTTP implementation).
+- [ ] [lib] **P1** Persistent/high-performance stores behind `BaseVectorStore`, in this order: Qdrant first (raw HTTP, no native client), then PGVector, then Chroma (ADR-0003).
 - [ ] [lib] **P2** Milvus / Pinecone / Weaviate / Elasticsearch / FAISS-class stores.
 - [ ] [app] **P1** Vector-store + Retriever components (k, filter expression, pre-filtering before embedding like `[lib]`).
 
