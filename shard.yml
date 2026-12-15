@@ -1,0 +1,13 @@
+name: crysflow
+version: 0.1.0
+
+description: |
+  Visual flow builder for langchain.cr.
+  Design, run and share LLM pipelines built with the Crystal LangChain shard from a graphical canvas.
+
+authors:
+  - raj deenoo <raj.deenoo@top-webgroup.com>
+
+crystal: ">= 1.18.0"
+
+license: MIT

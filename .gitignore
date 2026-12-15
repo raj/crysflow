@@ -1,0 +1,18 @@
+/lib/
+/bin/
+/.shards/
+*.dwarf
+
+# Dependencies will be locked in applications that use them
+/shard.lock
+
+# Compiled binary
+/crysflow
+
+# Generated API documentation (`crystal docs`)
+/docs/
+
+# Local secrets (API keys, e.g. OPENROUTER_API_KEY)
+.env
+.env.*
+!.env.example
