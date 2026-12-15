@@ -68,6 +68,7 @@ end
 post "/api/v1/run/:flow_id" do |env|
   env.response.content_type = "application/json"
   flow = Crysflow::RunRoutes.find_flow(env)
+  Crysflow::ApiKeys.authorize!(env, flow.id || flow.name, flow.name)
   body = Crysflow::RunRoutes.body_json(env)
   context = Crysflow::RunRoutes.build_context(flow, body)
   result = Crysflow::Engine::Executor.execute(
@@ -83,6 +84,7 @@ end
 # Kemal's `sse` DSL registers GET only, so we drive EventStream directly.
 post "/api/v1/run/:flow_id/stream" do |env|
   flow = Crysflow::RunRoutes.find_flow(env)
+  Crysflow::ApiKeys.authorize!(env, flow.id || flow.name, flow.name)
   body = Crysflow::RunRoutes.body_json(env)
   context = Crysflow::RunRoutes.build_context(flow, body)
 
