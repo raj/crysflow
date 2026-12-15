@@ -71,8 +71,10 @@ post "/api/v1/run/:flow_id" do |env|
   Crysflow::ApiKeys.authorize!(env, flow.id || flow.name, flow.name)
   body = Crysflow::RunRoutes.body_json(env)
   context = Crysflow::RunRoutes.build_context(flow, body)
+  recorder = Crysflow::RunRecorder.new(Crysflow::Server.database, flow.id || flow.name,
+    context.run_id, context.session_id)
   result = Crysflow::Engine::Executor.execute(
-    flow, Crysflow::Engine.default_registry, context) { |_| }
+    flow, Crysflow::Engine.default_registry, context) { |ev| recorder.call(ev) }
   {
     "outputs"     => JSON::Any.new(result.outputs),
     "duration_ms" => JSON::Any.new(result.duration_ms),
@@ -89,9 +91,12 @@ post "/api/v1/run/:flow_id/stream" do |env|
   context = Crysflow::RunRoutes.build_context(flow, body)
 
   stream = Kemal::EventStream.new(env.response)
+  recorder = Crysflow::RunRecorder.new(Crysflow::Server.database, flow.id || flow.name,
+    context.run_id, context.session_id)
   begin
     Crysflow::Engine::Executor.execute(
       flow, Crysflow::Engine.default_registry, context) do |event|
+      recorder.call(event)
       stream.send(event.to_json)
     end
   rescue Crysflow::Error

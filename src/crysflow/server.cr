@@ -9,6 +9,7 @@ module Crysflow
     @@database : ::DB::Database?
     @@flow_store : FlowStore?
     @@global_variables : Hash(String, String) = {} of String => String
+    @@templates_seeded : Bool = false
 
     def self.flow_store : FlowStore
       @@flow_store ||= FlowStore.new
@@ -58,6 +59,25 @@ module Crysflow
       @@database = DB.connect(config)
       DB.migrate!(database, config.store)
       Components::Registry.boot!
+      GlobalVariables.load_into_server(database)
+      seed_templates
+      nil
+    end
+
+    # Seeds starter template flows once (idempotent by name).
+    def self.seed_templates : Nil
+      return if @@templates_seeded
+
+      @@templates_seeded = true
+      repository = FlowRoutes.repository
+      Templates::STARTERS.each do |template|
+        flow = Flow::Flow.from_json(template[:json])
+        next if repository.list.any? { |f| f.name == flow.name }
+
+        repository.create(flow)
+      end
+      nil
+    rescue
       nil
     end
 
