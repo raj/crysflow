@@ -218,4 +218,53 @@ describe Crysflow::Engine::Executor do
     result = Crysflow::Engine::Executor.execute(flow, stub_registry, present) { |_| }
     result.outputs["StubSink-1"].as_s.should eq("hi there")
   end
+
+  it "applies tweaks through the context" do
+    flow = ex_flow([
+      ex_node("StubSource-1", "StubSource",
+        fields: [ex_field("text", value: JSON::Any.new("original"))],
+        outputs: [ex_output("out")]),
+      ex_node("StubSink-1", "StubSink",
+        fields: [ex_field("input_value", "other", input_types: ["Message"])],
+        outputs: [ex_output("out")]),
+    ], [ex_edge("StubSource-1", "StubSink-1")])
+
+    context = Crysflow::Engine::RunContext.new(flow_id: "f1")
+    context.tweak_overrides = Crysflow::Engine::Tweaks.prepare(flow.graph, {
+      "StubSource-1" => JSON::Any.new({"text" => JSON::Any.new("tweaked")}),
+    })
+    result = Crysflow::Engine::Executor.execute(flow, stub_registry, context) { |_| }
+    result.outputs["StubSink-1"].as_s.should eq("tweaked")
+  end
+
+  it "serves frozen vertices from the cache without re-executing" do
+    recorder = StubRecorder.new
+    source = ex_node("StubSource-1", "StubSource",
+      fields: [ex_field("text", value: JSON::Any.new("frozen-text"))],
+      outputs: [ex_output("out")])
+    source.frozen = true
+    flow = ex_flow([
+      source,
+      ex_node("StubSink-1", "StubSink",
+        fields: [ex_field("input_value", "other", input_types: ["Message"])],
+        outputs: [ex_output("out")]),
+    ], [ex_edge("StubSource-1", "StubSink-1")])
+
+    cache = Crysflow::Engine::FreezeCache.new
+    context = Crysflow::Engine::RunContext.new(flow_id: "f1")
+    context.freeze_cache = cache
+
+    events = [] of Crysflow::Engine::RunEvent
+    first = Crysflow::Engine::Executor.execute(flow, stub_registry(recorder), context) { |ev| events << ev }
+    first.outputs["StubSink-1"].as_s.should eq("frozen-text")
+    recorder.count("source").should eq(1)
+
+    events.clear
+    second = Crysflow::Engine::Executor.execute(flow, stub_registry(recorder), context) { |ev| events << ev }
+    second.outputs["StubSink-1"].as_s.should eq("frozen-text")
+    recorder.count("source").should eq(1)
+    completed = events.select { |e| e.kind.vertex_completed? && e.vertex_id == "StubSource-1" }
+    completed.size.should eq(1)
+    completed[0].data["frozen"].as_bool?.should be_true
+  end
 end

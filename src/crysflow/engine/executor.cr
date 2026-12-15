@@ -222,10 +222,38 @@ module Crysflow::Engine
         acquired = true
         edge_inputs = build_edge_inputs(graph, node, results)
         inputs = VertexRunner.resolve_inputs(node, edge_inputs, context)
-        value = run_with_timeout(node, context) do
-          VertexRunner.call(node, output_name, inputs, context, registry, emit)
+
+        # Frozen vertex: serve the cached value without executing (ADR-0003).
+        flow_id = context.flow_id
+        if (cache = context.freeze_cache) && node.frozen_effective?(graph)
+          cache_key = cache.key_for(flow_id, node, inputs)
+          if cached = cache.fetch(cache_key)
+            emit.call(RunEvent.new(RunEvent::Kind::VertexStarted, context.run_id, vertex_id: node.id,
+              data: RunEvent.obj({
+                "component" => JSON::Any.new(node.type),
+                "inputs"    => JSON::Any.new({} of String => JSON::Any),
+              })))
+            emit.call(RunEvent.new(RunEvent::Kind::VertexCompleted, context.run_id, vertex_id: node.id,
+              data: RunEvent.obj({
+                "output_type" => JSON::Any.new(cached.type),
+                "output"      => cached.to_json_value,
+                "duration_ms" => JSON::Any.new(0),
+                "frozen"      => JSON::Any.new(true),
+              })))
+            completion = Completion.new(key, cached, nil)
+          else
+            value = run_with_timeout(node, context) do
+              VertexRunner.call(node, output_name, inputs, context, registry, emit)
+            end
+            cache.store(cache_key, value)
+            completion = Completion.new(key, value, nil)
+          end
+        else
+          value = run_with_timeout(node, context) do
+            VertexRunner.call(node, output_name, inputs, context, registry, emit)
+          end
+          completion = Completion.new(key, value, nil)
         end
-        completion = Completion.new(key, value, nil)
       rescue ex
         completion = Completion.new(key, nil, ex)
       end

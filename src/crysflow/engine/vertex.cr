@@ -28,6 +28,10 @@ module Crysflow::Engine
           fields[fname] = field_value
         end
       end
+
+      # Per-run tweaks override resolved values (secrets bound to variables
+      # were already validated/filtered by Tweaks.validate).
+      Tweaks.apply(node.id, fields, context.tweak_overrides[node.id]?)
       Inputs.new(context, fields: fields, edges: edge_inputs)
     end
 

@@ -70,5 +70,10 @@ module Crysflow::Engine
     def langchain_config : LangChain::Core::RunnableConfig
       LangChain::Core::RunnableConfig.new(timeout: timeout)
     end
+
+    # Optional extensions wired by the executor/routes (nil outside runs):
+    # frozen-vertex cache and validated per-node tweak overrides.
+    property freeze_cache : FreezeCache? = nil
+    property tweak_overrides : Hash(String, Hash(String, JSON::Any)) = {} of String => Hash(String, JSON::Any)
   end
 end

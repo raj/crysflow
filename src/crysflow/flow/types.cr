@@ -149,7 +149,7 @@ module Crysflow::Flow
     getter field_order : Array(String)
     getter outputs : Array(Output)
     getter metadata : ComponentMetadata
-    getter frozen : Bool
+    property frozen : Bool
     getter tool_mode : Bool
     getter edited : Bool
     getter minimized : Bool
@@ -190,6 +190,11 @@ module Crysflow::Flow
 
     def field(name : String) : Field?
       fields[name]?
+    end
+
+    # True when this node is frozen directly or via any upstream node.
+    def frozen_effective?(graph : Graph) : Bool
+      Crysflow::Engine::Freeze.effective?(self, graph)
     end
   end
 
