@@ -34,6 +34,8 @@ Priorities: **P0** = MVP, **P1** = parity shortly after, **P2** = later.
 
 ## 1. Foundations
 
+> Step-by-step implementation plan for §1 and §2: [IMPLEMENTATION_1_2.md](IMPLEMENTATION_1_2.md).
+
 - [ ] [app] **P0** Server skeleton: config from env (`.env` supported), structured logging, typed JSON error format.
 - [ ] [app] **P0** Health/version endpoints (`/health`, `/api/v1/version`…).
 - [ ] [app] **P0** OpenAPI specification for the whole REST API (source of truth for frontend + snippets).
