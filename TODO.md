@@ -28,7 +28,8 @@ Priorities: **P0** = MVP, **P1** = parity shortly after, **P2** = later.
 - [ ] [app] **P0** Execution model: in-process graph interpreter over fibers (topological run, per-vertex streaming events, cancellation, timeouts) — not `spawn`ed external processes.
 - [ ] [app] **P0** Component registry design: how Crystal classes become node definitions (name, category, ports, parameters). Reuse `langchain.cr` metadata (`WithJsonSchema`, tool schemas) via macros/reflection.
 - [ ] [app] **P0** Secrets model: API keys/global variables encrypted at rest vs env-only; storage format and rotation story.
-- [ ] [app] **P1** Custom components in Crystal: unlike Python there is no dynamic loading at runtime. Decide the model (compile-time registration from a `components/` folder scanned at build, forked built-ins, external-process/MCP tools, WASM later) and document it.
+- [x] [app] **P1** Custom components model **decided**: hybrid (see [ADR-0001](adr/0001-hybrid-custom-components.md)) — pure components compiled server-side to WASM via the `wesh`/crystal-js toolchain (proven in `flock/web`), IO/LLM components compiled to native helper processes; compile-time registration kept for built-ins only.
+- [ ] [app] **P1** Validate the decision with two spikes: a pure parser component compiled to WASM and loaded by wasmtime, and a native helper process speaking JSON-RPC over stdio — measure compile latency and pin down the component ABI.
 - [ ] [app] **P1** Code-execution tools (Python REPL equivalent): sandbox strategy (no sandbox / container / external process) — security decision.
 
 ## 1. Foundations
@@ -186,7 +187,9 @@ Priorities: **P0** = MVP, **P1** = parity shortly after, **P2** = later.
 - [ ] [app] **P1** Bundles per provider/service, grouped in the sidebar: OpenAI, Anthropic, Ollama, OpenRouter (compatible), MCP, Web/Search, Databases.
 - [ ] [app] **P0** Built-in component *code view* (read-only source of each component, like Langflow's Code menu).
 - [ ] [app] **P1** "Fork to custom component" from any built-in.
-- [ ] [app] **P1** User components folder (`components/` reorganised by category) compiled/registered at build or boot (per §0 decision), with a documented authoring guide.
+- [ ] [app] **P1** User components folder (`components/` reorganised by category): server-side compile-on-save — pure components to WASM via the `wesh`/crystal-js toolchain (proven in `flock/web`), IO components to native helper processes — per [ADR-0001](adr/0001-hybrid-custom-components.md), with a documented authoring guide (how to declare a component pure vs IO).
+- [ ] [app] **P1** WASM component pipeline: compile cache keyed by source hash, wasmtime loading server-side (browser preview reusing the same module), component ABI v1 (JSON in/out), resource limits (time/fuel/memory).
+- [ ] [app] **P1** Native helper pipeline: compile-on-save to a separate binary, JSON-RPC over stdio, process supervision (timeouts, crash isolation, restart), full `langchain.cr` access.
 - [ ] [app] **P1** Security switch equivalent to `LANGFLOW_ALLOW_CUSTOM_COMPONENTS=false`: block custom/code-execution features on public deployments.
 - [ ] [app] **P2** External component packages (LFX equivalent): a Crystal shard can register components through a stable registry API + compatibility checks.
 
