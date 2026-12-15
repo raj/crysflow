@@ -44,6 +44,8 @@ module Crysflow
       @@config = config
       @@database = DB.connect(config)
       DB.migrate!(database, config.store)
+      Components::Registry.boot!
+      nil
     end
 
     def self.run(config : Config) : Nil
