@@ -15,8 +15,12 @@ module Crysflow
 
     def self.find_flow(env : HTTP::Server::Context) : Flow::Flow
       id = env.params.url["flow_id"]
-      Server.flow_store.get(id) ||
-        raise Crysflow::NotFoundError.new("flow #{id.inspect} not found")
+      in_memory = Server.flow_store.get(id)
+      return in_memory if in_memory
+
+      repository = FlowRoutes.repository
+      repository.get(id) ||
+        (raise Crysflow::NotFoundError.new("flow #{id.inspect} not found"))
     end
 
     def self.build_context(flow : Flow::Flow, body : JSON::Any) : Engine::RunContext

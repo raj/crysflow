@@ -12,7 +12,7 @@ module Crysflow::Flow
     getter icon : String?
     getter icon_bg_color : String?
     getter endpoint_name : String?
-    getter folder_id : String?
+    property folder_id : String?
     getter is_component : Bool
     getter locked : Bool
     getter mcp_enabled : Bool
