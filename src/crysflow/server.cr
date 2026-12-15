@@ -7,6 +7,24 @@ module Crysflow
   module Server
     @@config : Config?
     @@database : ::DB::Database?
+    @@flow_store : FlowStore?
+    @@global_variables : Hash(String, String) = {} of String => String
+
+    def self.flow_store : FlowStore
+      @@flow_store ||= FlowStore.new
+    end
+
+    def self.flow_store=(store : FlowStore?) : Nil
+      @@flow_store = store
+    end
+
+    def self.global_variables : Hash(String, String)
+      @@global_variables
+    end
+
+    def self.global_variables=(vars : Hash(String, String)) : Nil
+      @@global_variables = vars
+    end
 
     def self.config : Config
       @@config || raise Error.new(500, "server not configured: call Crysflow::Server.configure first")

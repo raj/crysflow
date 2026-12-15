@@ -5,7 +5,7 @@ module Crysflow::Flow
   # Parsing never raises on unknown keys — they are preserved in `extra`
   # and written back verbatim. Structural problems raise `ValidationError`.
   class Flow
-    getter id : String?
+    property id : String?
     getter name : String
     getter description : String
     getter tags : Array(String)
