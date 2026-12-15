@@ -99,7 +99,7 @@ module Crysflow
       dist = ENV["CRYSFLOW_FRONTEND_DIR"]? || "frontend/dist"
       return unless File.directory?(dist)
 
-      Kemal.config.serve_static = true
+      Kemal.config.serve_static = {"dir_index" => true, "gzip" => true}
       Kemal.config.public_folder = dist
       nil
     end
