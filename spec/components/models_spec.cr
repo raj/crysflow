@@ -1,27 +1,5 @@
 require "../spec_helper"
-
-# Minimal fake chat model for component specs (no network).
-class FakeChatModel < LangChain::Core::BaseChatModel
-  def initialize(@reply : String = "fake reply")
-  end
-
-  def invoke(input : LangChain::Core::PromptValue, config : LangChain::Core::RunnableConfig? = nil) : LangChain::Core::AIMessage
-    LangChain::Core::AIMessage.new(@reply,
-      usage: LangChain::Core::TokenUsage.new(prompt_tokens: 3, completion_tokens: 2, total_tokens: 5))
-  end
-
-  def stream(messages : Array(LangChain::Core::Message), config : LangChain::Core::RunnableConfig? = nil, &block : LangChain::Core::AIMessageChunk ->) : LangChain::Core::AIMessage
-    @reply.chars.each_slice(2) do |chunk|
-      block.call(LangChain::Core::AIMessageChunk.new(chunk.join))
-    end
-    LangChain::Core::AIMessage.new(@reply,
-      usage: LangChain::Core::TokenUsage.new(prompt_tokens: 3, completion_tokens: 2, total_tokens: 5))
-  end
-
-  def bind_tools(tools : Array(LangChain::Core::Tool), tool_choice : LangChain::Core::ToolChoice? = nil) : LangChain::Core::BaseChatModel
-    self
-  end
-end
+require "../support/stub_components"
 
 # LLM component wired to the fake model (test seam via subclassing).
 class FakeLLMComponent < Crysflow::Components::LLMComponentBase
@@ -41,16 +19,6 @@ class FakeLLMComponent < Crysflow::Components::LLMComponentBase
 
   def build_provider_model(inputs : Crysflow::Engine::Inputs) : LangChain::Core::BaseChatModel
     FakeChatModel.new("streamed answer").as(LangChain::Core::BaseChatModel)
-  end
-end
-
-class FakeEmbeddings < LangChain::RAG::BaseEmbeddings
-  def embed_documents(texts : Array(String)) : Array(Array(Float64))
-    texts.map { |t| [t.size.to_f64, 1.0, 0.5] }
-  end
-
-  def embed_query(text : String) : Array(Float64)
-    embed_documents([text]).first
   end
 end
 
@@ -113,5 +81,7 @@ describe "LLM components" do
     vectors = value.to_json_value.as_a
     vectors.size.should eq(2)
     vectors[0].as_a.map(&.as_f).should eq([2.0, 1.0, 0.5])
+    value.value.as(Crysflow::Engine::EmbeddingsHandle).embeddings
+      .should be_a(FakeEmbeddings)
   end
 end

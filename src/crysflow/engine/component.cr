@@ -1,11 +1,24 @@
 require "json"
 
 module Crysflow::Engine
+  # Vector store handle flowing into retriever components (the store
+  # itself never serializes; to_json_value carries a manifest).
+  record VectorStoreHandle, store : LangChain::RAG::BaseVectorStore, collection : String
+
   # Runtime objects flowing along edges (JSON projection kept alongside).
+  # Embeddings model handle flowing into vector-store components.
+  record EmbeddingsHandle, embeddings : LangChain::RAG::BaseEmbeddings
+
+  # Several tools over one edge (FileTools bundles, MCP tool sets).
+  record ToolSetHandle, tools : Array(LangChain::Core::Tool)
+
   alias RuntimeObject = LangChain::Core::Message |
                         LangChain::Core::BaseChatModel |
                         LangChain::Core::Tool |
+                        ToolSetHandle |
                         LangChain::Memory::BaseChatHistory |
+                        VectorStoreHandle |
+                        EmbeddingsHandle |
                         JSON::Any
 
   # A value flowing along an edge: its declared type plus the runtime object.
@@ -29,8 +42,14 @@ module Crysflow::Engine
         JSON::Any.new({"$model" => JSON::Any.new(value.class.name)})
       when LangChain::Core::Tool
         JSON::Any.new({"$tool" => JSON::Any.new(value.name)})
+      when ToolSetHandle
+        JSON::Any.new({"$tools" => JSON::Any.new(value.tools.map { |t| JSON::Any.new(t.name) })})
       when LangChain::Memory::BaseChatHistory
         JSON::Any.new({"$history" => JSON::Any.new(value.class.name)})
+      when VectorStoreHandle
+        JSON::Any.new({"$vector_store" => JSON::Any.new(value.collection)})
+      when EmbeddingsHandle
+        JSON::Any.new({"$embeddings" => JSON::Any.new(value.embeddings.class.name)})
       else
         JSON::Any.new(value.to_s)
       end

@@ -26,6 +26,19 @@ module Crysflow
       @@global_variables = vars
     end
 
+    # Root directory holding uploaded flow files (loaders read from here).
+    def self.files_root : String
+      ENV["CRYSFLOW_FILES_DIR"]? || File.join(Dir.tempdir, "crysflow-files")
+    end
+
+    # Absolute path of a flow file by name; `..` segments are rejected.
+    def self.flows_files_path(name : String) : String
+      if name.includes?("..")
+        raise Crysflow::BadRequestError.new("invalid file name: #{name.inspect}")
+      end
+      File.join(files_root, name)
+    end
+
     def self.config : Config
       @@config || raise Error.new(500, "server not configured: call Crysflow::Server.configure first")
     end

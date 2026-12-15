@@ -112,6 +112,25 @@ module Crysflow::Components
   module Registry
     # Explicit boot list: every built-in component class registers here.
     def self.boot! : Nil
+      Crysflow::Components::ChatMemoryComponent.register!
+      Crysflow::Components::CalculatorComponent.register!
+      Crysflow::Components::ApiRequestComponent.register!
+      Crysflow::Components::FileToolsComponent.register!
+      Crysflow::Components::AgentComponent.register!
+      Crysflow::Components::LoopComponent.register!
+      Crysflow::Components::ConditionalComponent.register!
+      Crysflow::Components::MergeComponent.register!
+      Crysflow::Components::DelayComponent.register!
+      Crysflow::Components::CharacterTextSplitterComponent.register!
+      Crysflow::Components::RecursiveTextSplitterComponent.register!
+      Crysflow::Components::MarkdownTextSplitterComponent.register!
+      Crysflow::Components::FileLoaderComponent.register!
+      Crysflow::Components::CsvLoaderComponent.register!
+      Crysflow::Components::PdfLoaderComponent.register!
+      Crysflow::Components::UrlLoaderComponent.register!
+      Crysflow::Components::DirectoryLoaderComponent.register!
+      Crysflow::Components::VectorStoreComponent.register!
+      Crysflow::Components::RetrieverComponent.register!
       Crysflow::Components::OpenAICompatibleModel.register!
       Crysflow::Components::OpenAIModel.register!
       Crysflow::Components::AnthropicModel.register!

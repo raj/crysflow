@@ -83,9 +83,11 @@ describe "flow run routes" do
       HTTP::Headers{"Content-Type" => "application/json"}, raw))
     response.status_code.should eq(200)
     body = JSON.parse(response.body)
-    body["valid"].as_bool?.should be_false # Agent/OpenAICompatibleModel are not in the starter registry
+    # The Simple Agent example is fully covered by the registry now
+    # (Agent, OpenAICompatibleModel, Calculator, ChatMemory...).
+    body["valid"].as_bool?.should be_true
     codes = body["issues"].as_a.map { |i| i["code"].as_s }
-    codes.includes?("unknown_component").should be_true
+    codes.includes?("unknown_component").should be_false
 
     response2 = call_request_on_app(HTTP::Request.new("POST", "/api/v1/validate",
       HTTP::Headers{"Content-Type" => "application/json"},

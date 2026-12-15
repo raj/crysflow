@@ -203,7 +203,9 @@ module Crysflow::Components
       texts = inputs.edge_values("input_value").map { |pv| Support.message_text(pv) }
       texts = [inputs.field_str("input_value", "")] if texts.empty?
       vectors = embeddings.embed_documents(texts)
+      # Carry both the model (for downstream vector stores) and the vectors.
       Crysflow::Engine::PortValue.new("Embeddings",
+        Crysflow::Engine::EmbeddingsHandle.new(embeddings),
         JSON::Any.new(vectors.map { |v| JSON::Any.new(v.map { |x| JSON::Any.new(x) }) }))
     end
 
