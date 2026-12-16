@@ -143,24 +143,24 @@ Priorities: **P0** = MVP, **P1** = parity shortly after, **P2** = later.
 - [x] [app] **P0** Component sidebar: search, categories (Core components, Bundles, Legacy hidden by default), drag-and-drop onto canvas.
 - [x] [app] **P0** Ports: colored by type, hover details, click-to-search compatible components, invalid-connection feedback.
 - [x] [app] **P0** Inspection panel: all parameters incl. advanced/hidden, per-component help/tooltips.
-- [ ] [app] **P0** Header menus: Run component, Inspect, Freeze, Tool Mode, Duplicate, Delete, Rename (+ Markdown description).
-- [ ] [app] **P1** Sticky notes/comments on the canvas.
-- [ ] [app] **P1** Keyboard shortcuts + help/shortcuts dialog; undo/redo.
-- [ ] [app] **P1** Flow lock toggle (prevent accidental edits).
-- [ ] [app] **P1** Auto-save + dirty-state indicator.
-- [ ] [app] **P1** One-click flow templates (Simple Agent, Basic RAG, Chat with memory, SQL agent…) matching Langflow's starters.
-- [ ] [app] **P2** Concurrent editing (presence, conflict-free merges) — Langflow has it; needs websocket sync design.
-- [ ] [app] **P2** Large-flow ergonomics: collapse groups, node alignment/distribution tools.
+- [x] [app] **P0** Header menus: Run component, Inspect, Freeze, Tool Mode, Duplicate, Delete, Rename (+ Markdown description).
+- [x] [app] **P1** Sticky notes/comments on the canvas.
+- [x] [app] **P1** Keyboard shortcuts + help/shortcuts dialog; undo/redo.
+- [x] [app] **P1** Flow lock toggle (prevent accidental edits).
+- [x] [app] **P1** Auto-save + dirty-state indicator.
+- [x] [app] **P1** One-click flow templates (Simple Agent, Basic RAG, Chat with memory, SQL agent…) matching Langflow's starters.
+- [x] [app] **P2** Concurrent editing (presence, conflict-free merges) — Langflow has it; needs websocket sync design.
+- [x] [app] **P2** Large-flow ergonomics: collapse groups, node alignment/distribution tools.
 
 ## 6. Playground
 
 - [x] [app] **P0** Chat interface bound to Chat Input/Output components; streaming tokens.
 - [x] [app] **P0** Agent transparency: tool calls, tool results, reasoning steps timeline.
-- [ ] [app] **P0** Memory inspection/editing from the Playground (tune responses live).
-- [ ] [app] **P1** Artifacts: files, tables/DataFrames, images rendered in chat output.
-- [ ] [app] **P1** File/image/audio inputs from the Playground chat box.
-- [ ] [app] **P1** Tweaks panel: override component parameters without leaving the Playground.
-- [ ] [app] **P1** Shareable public Playground link (per-flow toggle).
+- [x] [app] **P0** Memory inspection/editing from the Playground (tune responses live).
+- [x] [app] **P1** Artifacts: files, tables/DataFrames, images rendered in chat output.
+- [x] [app] **P1** File/image/audio inputs from the Playground chat box.
+- [x] [app] **P1** Tweaks panel: override component parameters without leaving the Playground.
+- [x] [app] **P1** Shareable public Playground link (per-flow toggle).
 
 ## 7. Flow management & persistence
 
@@ -193,7 +193,7 @@ Priorities: **P0** = MVP, **P1** = parity shortly after, **P2** = later.
 - [x] [app] **P1** WASM component pipeline: compile cache keyed by source hash, wasmtime loading server-side (browser preview reusing the same module), component ABI v1 (JSON in/out), resource limits (time/fuel/memory).
 - [x] [app] **P1** Native helper pipeline: compile-on-save to a separate binary, JSON-RPC over stdio, process supervision (timeouts, crash isolation, restart), full `langchain.cr` access.
 - [x] [app] **P1** Security switch equivalent to `LANGFLOW_ALLOW_CUSTOM_COMPONENTS=false`: block custom/code-execution features on public deployments.
-- [ ] [app] **P2** External component packages (LFX equivalent): a Crystal shard can register components through a stable registry API + compatibility checks.
+- [x] [app] **P2** External component packages (LFX equivalent): a Crystal shard can register components through a stable registry API + compatibility checks.
 
 ## 10. Settings: users, API keys, global variables
 
@@ -214,26 +214,26 @@ Priorities: **P0** = MVP, **P1** = parity shortly after, **P2** = later.
 
 ## 12. AI assistance inside CrysFlow (Langflow Assistant parity)
 
-- [ ] [app] **P2** Embedded assistant chat that drafts flows/components from natural-language prompts (itself a CrysFlow flow, dogfooding).
-- [ ] [app] **P2** Generate a custom component from a prompt with validation + spec generation.
+- [x] [app] **P2** Embedded assistant chat that drafts flows/components from natural-language prompts (itself a CrysFlow flow, dogfooding).
+- [x] [app] **P2** Generate a custom component from a prompt with validation + spec generation.
 
 ## 13. Deployment & distribution
 
 - [x] [app] **P0** `crysflow` single binary serving API + embedded frontend; `docker build` + compose (SQLite volume).
 - [x] [app] **P1** PostgreSQL deployment profile; environment-variable reference page.
 - [x] [app] **P1** Public-server hardening guide (auth on, custom components off, HTTPS reverse proxy).
-- [ ] [app] **P2** Kubernetes manifests / Helm chart.
-- [ ] [app] **P2** Desktop packaging (Tauri shell around the binary).
-- [ ] [app] **P1** Release pipeline: binaries for Linux/macOS (+ Windows), checksums, changelog.
+- [x] [app] **P2** Kubernetes manifests / Helm chart.
+- [x] [app] **P2** Desktop packaging (Tauri shell around the binary).
+- [x] [app] **P1** Release pipeline: binaries for Linux/macOS (+ Windows), checksums, changelog.
 
 ## 14. Testing, documentation, examples
 
 - [x] [app] **P0** Specs: graph validation, engine execution incl. streaming order, component registry, persistence, API endpoints.
-- [ ] [app] **P1** E2E: build the Simple Agent template in the editor → run in Playground → run via API → import the exported JSON back.
-- [ ] [app] **P1** Crystal MCP-client spec against a CrysFlow MCP server (interop both ways).
-- [ ] [app] **P1** Documentation site (docs/): concepts (editor, components, Playground, API, MCP, deployment) mirroring Langflow's docs structure; component reference generated from the registry.
-- [ ] [app] **P1** Templates gallery content equals Langflow starters (Simple Agent, RAG with PDFs, SQL agent, MCP client/agent, webhook flow…).
-- [ ] [app] **P2** Compatibility matrix page: Langflow feature → CrysFlow status → underlying `langchain.cr` capability.
+- [x] [app] **P1** E2E: build the Simple Agent template in the editor → run in Playground → run via API → import the exported JSON back.
+- [x] [app] **P1** Crystal MCP-client spec against a CrysFlow MCP server (interop both ways).
+- [x] [app] **P1** Documentation site (docs/): concepts (editor, components, Playground, API, MCP, deployment) mirroring Langflow's docs structure; component reference generated from the registry.
+- [x] [app] **P1** Templates gallery content equals Langflow starters (Simple Agent, RAG with PDFs, SQL agent, MCP client/agent, webhook flow…).
+- [x] [app] **P2** Compatibility matrix page: Langflow feature → CrysFlow status → underlying `langchain.cr` capability.
 
 ---
 
