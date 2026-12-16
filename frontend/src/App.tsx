@@ -8,6 +8,7 @@ import Inspector from "./inspector/Inspector";
 import Playground from "./playground/Playground";
 import Projects from "./pages/Projects";
 import Monitor from "./pages/Monitor";
+import AssistantPanel from "./pages/AssistantPanel";
 import Settings from "./pages/Settings";
 
 const navStyle: React.CSSProperties = {
@@ -128,6 +129,7 @@ export default function App() {
               </ReactFlowProvider>
             </div>
             <Inspector />
+            <AssistantPanel />
           </>
         )}
         {page === "playground" && (
