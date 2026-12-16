@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  binaries:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            triple: x86_64-linux
+          - os: ubuntu-24.04-arm
+            triple: aarch64-linux
+          - os: macos-14
+            triple: aarch64-macos
+          - os: windows-latest
+            triple: x86_64-windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: crysflow
+      - uses: actions/checkout@v4
+        with:
+          repository: raj/langchain.cr
+          path: langchain.cr
+      - name: Install Crystal
+        uses: crystal-lang/install-crystal@v1
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Build frontend
+        working-directory: crysflow/frontend
+        run: bun install --frozen-lockfile && bun run build
+      - name: Build server
+        working-directory: crysflow
+        shell: bash
+        run: |
+          shards install
+          crystal build --release src/main.cr -o "crysflow-${{ matrix.triple }}"
+          tar -czf "crysflow-${{ matrix.triple }}.tar.gz" "crysflow-${{ matrix.triple }}" || true
+          sha256sum "crysflow-${{ matrix.triple }}.tar.gz" > "crysflow-${{ matrix.triple }}.tar.gz.sha256" || true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            crysflow/crysflow-${{ matrix.triple }}.tar.gz
+            crysflow/crysflow-${{ matrix.triple }}.tar.gz.sha256
+          generate_release_notes: true

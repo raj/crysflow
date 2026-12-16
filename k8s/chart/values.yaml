@@ -1,0 +1,20 @@
+# CrysFlow Helm values (minimal):
+#   helm install crysflow ./k8s/chart --set secretKey=$CRYSFLOW_SECRET_KEY --set host=crysflow.example.com
+image:
+  repository: ghcr.io/raj/crysflow
+  tag: latest
+replicaCount: 1
+secretKey: ""        # required: 32-byte base64/hex master key
+host: crysflow.example.com
+persistence:
+  size: 5Gi
+env:
+  CRYSFLOW_AUTH_REQUIRED: "true"
+  CRYSFLOW_ALLOW_CUSTOM_COMPONENTS: "false"
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: "2"
+    memory: 1Gi

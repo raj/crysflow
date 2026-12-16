@@ -1,0 +1,99 @@
+# CrysFlow on Kubernetes (plain manifests; Helm values mirror the same fields).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: crysflow
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: crysflow-data
+  namespace: crysflow
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: crysflow-config
+  namespace: crysflow
+data:
+  CRYSFLOW_ENV: "production"
+  CRYSFLOW_AUTH_REQUIRED: "true"
+  CRYSFLOW_ALLOW_CUSTOM_COMPONENTS: "false"
+  CRYSFLOW_DATABASE_URL: "/data/crysflow.db"
+  CRYSFLOW_FILES_DIR: "/data/files"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: crysflow-secret
+  namespace: crysflow
+type: Opaque
+stringData:
+  # Replace before applying: a 32-byte base64/hex master key.
+  CRYSFLOW_SECRET_KEY: "REPLACE_WITH_32_BYTE_KEY_BASE64_OR_HEX"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crysflow
+  namespace: crysflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: crysflow}
+  template:
+    metadata:
+      labels: {app: crysflow}
+    spec:
+      containers:
+        - name: crysflow
+          image: ghcr.io/raj/crysflow:latest
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef: {name: crysflow-config}
+            - secretRef: {name: crysflow-secret}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+          readinessProbe:
+            httpGet: {path: /health, port: 3000}
+          livenessProbe:
+            httpGet: {path: /health, port: 3000}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: crysflow-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: crysflow
+  namespace: crysflow
+spec:
+  selector: {app: crysflow}
+  ports:
+    - port: 80
+      targetPort: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: crysflow
+  namespace: crysflow
+spec:
+  rules:
+    - host: crysflow.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: crysflow
+                port: {number: 80}
+# annotations (set on the Ingress above in your cluster):
+#   cert-manager.io/cluster-issuer: letsencrypt-prod  # enables TLS termination

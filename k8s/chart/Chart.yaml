@@ -1,0 +1,6 @@
+apiVersion: v2
+name: crysflow
+description: CrysFlow visual flow builder for langchain.cr
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
