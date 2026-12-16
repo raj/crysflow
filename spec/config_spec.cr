@@ -9,7 +9,8 @@ describe Crysflow::Config do
     config.env.should eq("development")
     config.store.should eq(Crysflow::Config::Store::Sqlite)
     config.database_url.should eq("./crysflow.db")
-    config.allow_custom_components.should be_true
+    config.allow_custom_components.should be_false # secure by default (opt-in only)
+    config.auth_required.should be_false           # test env stays open for specs
     config.allow_code_execution.should be_false
   end
 

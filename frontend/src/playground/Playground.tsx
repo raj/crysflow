@@ -35,21 +35,25 @@ async function streamRun(
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  const dispatch = (line: string) => {
+    if (!line.startsWith("data:")) return;
+    try {
+      onEvent(JSON.parse(line.slice(5)) as RunEventLine);
+    } catch {
+      // ignore keep-alive / partial lines
+    }
+  };
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split("\n");
     buffer = lines.pop() ?? "";
-    for (const line of lines) {
-      if (!line.startsWith("data:")) continue;
-      try {
-        onEvent(JSON.parse(line.slice(5)) as RunEventLine);
-      } catch {
-        // ignore keep-alive / partial lines
-      }
-    }
+    for (const line of lines) dispatch(line);
   }
+  // Flush any trailing partial line (server closed without final newline).
+  buffer += decoder.decode();
+  if (buffer.trim()) dispatch(buffer);
 }
 
 export default function Playground() {
@@ -62,6 +66,16 @@ export default function Playground() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sessionId = useRef(`session-${Math.random().toString(36).slice(2, 10)}`);
+
+  // Reset conversation state when the opened flow changes (the component
+  // stays mounted across flow switches).
+  const lastFlowId = useRef<string | null>(null);
+  if (flowId !== lastFlowId.current) {
+    lastFlowId.current = flowId;
+    sessionId.current = `session-${Math.random().toString(36).slice(2, 10)}`;
+    if (messages.length > 0) setMessages([]);
+    if (error) setError(null);
+  }
 
   const send = async () => {
     if (!flowId || !input.trim() || busy) return;

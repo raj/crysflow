@@ -119,9 +119,18 @@ export default function Inspector() {
             />
           ) : field.type === "int" || field.type === "float" ? (
             <input
-              type="number"
+              type="text"
+              inputMode="decimal"
               value={String(field.value ?? "")}
-              onChange={(e) => updateField(name, { value: Number(e.target.value) })}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (raw === "" || raw === "-") {
+                  updateField(name, { value: raw });
+                } else {
+                  const n = Number(raw);
+                  updateField(name, { value: Number.isNaN(n) ? raw : n });
+                }
+              }}
               style={{ width: "100%", padding: 6 }}
             />
           ) : (

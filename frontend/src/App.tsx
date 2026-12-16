@@ -58,15 +58,18 @@ export default function App() {
     api.health().catch(() => undefined);
   }, []);
 
-  // Debounced, single-flight autosave: edits made during a save re-queue
-  // one more save instead of being clobbered by markSaved. The server is
-  // the source of truth for the version counter.
+  // Debounced, single-flight autosave with a generation counter: edits
+  // made during a flight bump the generation and re-queue exactly one more
+  // save. The server is the source of truth for the version counter.
   const savingRef = React.useRef(false);
+  const generationRef = React.useRef(0);
   useEffect(() => {
     if (!dirty || !flow) return;
+    const myGeneration = ++generationRef.current;
     const timer = setTimeout(async () => {
       if (savingRef.current) return;
       savingRef.current = true;
+      const generationAtStart = generationRef.current;
       try {
         let savedVersion = useEditorStore.getState().version;
         if (flowId) {
@@ -74,21 +77,23 @@ export default function App() {
           savedVersion = Number(updated["version"] ?? savedVersion + 1);
         } else {
           const created = await api.createFlow(flow);
-          const newId = (created.flow as Record<string, unknown>)["id"] as string;
+          const createdFlow = created.flow as Record<string, unknown>;
+          const newId = createdFlow["id"] as string;
           useEditorStore.setState({ flowId: newId });
-          savedVersion = 1;
+          savedVersion = Number(createdFlow["version"] ?? 1);
         }
         setSaveError(null);
-        const stillDirty = useEditorStore.getState().dirty;
+        const editedDuringFlight = generationRef.current !== generationAtStart;
         markSaved(savedVersion);
-        if (stillDirty) {
-          // Edits landed during the flight: stay dirty so the effect re-runs.
+        if (editedDuringFlight) {
+          // Stay dirty so the effect re-runs and saves the newer document.
           useEditorStore.setState({ dirty: true });
         }
       } catch (e) {
         setSaveError(String(e));
       } finally {
         savingRef.current = false;
+        void myGeneration;
       }
     }, 800);
     return () => clearTimeout(timer);

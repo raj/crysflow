@@ -73,15 +73,28 @@ module Crysflow::Components
       end
       host = uri.hostname || raise Crysflow::BadRequestError.new("URL has no host: #{raw_url.inspect}")
 
-      allow_private = ENV["CRYSFLOW_ALLOW_PRIVATE_URLS"]? == "true"
+      allow_private = Server.config.allow_private_urls
       unless allow_private
         if private_host?(host)
           raise Crysflow::ForbiddenError.new("URL host is private or local: #{host.inspect}")
         end
-        # DNS resolution check: resolve via getaddrinfo through a TCP probe
-        # is racy (rebinding); the literal-host check above plus the
-        # no-redirect policy below covers the common SSRF vectors. Full
-        # resolve-and-pin is future work (documented in the plan).
+        # Resolve the host and reject if ANY answer is private (blocks
+        # public names pointing at LAN/metadata addresses; TOCTOU
+        # rebinding between this check and connect remains a residual risk
+        # inherent to name-based HTTP clients).
+        begin
+          infos = Socket::Addrinfo.resolve(host, uri.port || (scheme == "https" ? 443 : 80),
+            Socket::Family::UNSPEC, Socket::Type::STREAM, Socket::Protocol::TCP)
+          resolved = infos.map { |info| info.ip_address }
+          if resolved.empty?
+            raise Crysflow::UpstreamError.new("cannot resolve host: #{host.inspect}")
+          end
+          if resolved.any? { |addr| private_ip?(addr) }
+            raise Crysflow::ForbiddenError.new("URL resolves to a private address: #{host.inspect}")
+          end
+        rescue ex : Socket::Error
+          raise Crysflow::UpstreamError.new("cannot resolve host: #{host.inspect}")
+        end
       end
       uri
     end

@@ -69,7 +69,8 @@ module Crysflow::Components
     end
 
     def __output_prompt(inputs : Crysflow::Engine::Inputs, sink : Proc(JSON::Any, Nil)) : Crysflow::Engine::PortValue
-      rows = JSON.parse(inputs.field_str("examples", "[]")).as_a
+      rows = JSON.parse(inputs.field_str("examples", "[]")).as_a? ||
+             raise Crysflow::UpstreamError.new("examples field must be a JSON array")
       shots = rows.map do |row|
         "Input: #{row["input"]?.try(&.as_s?) || row["input"]?.try(&.to_json) || ""}\n" \
         "Output: #{row["output"]?.try(&.as_s?) || row["output"]?.try(&.to_json) || ""}"
@@ -164,7 +165,8 @@ module Crysflow::Components
 
     def __output_data(inputs : Crysflow::Engine::Inputs, sink : Proc(JSON::Any, Nil)) : Crysflow::Engine::PortValue
       text = Support.incoming_text(inputs, "input_value")
-      schema = JSON.parse(inputs.field_str("schema", "{}")).as_h
+      schema = JSON.parse(inputs.field_str("schema", "{}")).as_h? ||
+               raise Crysflow::UpstreamError.new("structured output schema must be a JSON object (field 'schema')")
       parsed = JSON.parse(LangChain::Core::JsonSanitizer.extract(text)).as_h? ||
                raise Crysflow::UpstreamError.new("structured output is not a JSON object")
 

@@ -35,10 +35,21 @@ module Crysflow
       end
       new_version = current_version + 1
       now = Time.utc.to_rfc3339
-      @db.exec(UPDATE_SQL,
-        flow.name, flow.description, flow.tags.to_json, flow.to_json, new_version,
-        flow.is_component, flow.locked, flow.mcp_enabled, flow.webhook, flow.a2a_enabled,
-        flow.flow_type, flow.endpoint_name, flow.icon, flow.icon_bg_color, flow.folder_id, now, flow.id)
+      if expected_version
+        # Atomic compare-and-swap: exactly one writer wins per version.
+        result = @db.exec(UPDATE_SQL + " AND version = ?",
+          flow.name, flow.description, flow.tags.to_json, flow.to_json, new_version,
+          flow.is_component, flow.locked, flow.mcp_enabled, flow.webhook, flow.a2a_enabled,
+          flow.flow_type, flow.endpoint_name, flow.icon, flow.icon_bg_color, flow.folder_id, now, flow.id, expected_version)
+        if result.rows_affected == 0
+          raise Conflict.new("flow #{flow.id} was modified concurrently (version #{current_version})")
+        end
+      else
+        @db.exec(UPDATE_SQL,
+          flow.name, flow.description, flow.tags.to_json, flow.to_json, new_version,
+          flow.is_component, flow.locked, flow.mcp_enabled, flow.webhook, flow.a2a_enabled,
+          flow.flow_type, flow.endpoint_name, flow.icon, flow.icon_bg_color, flow.folder_id, now, flow.id)
+      end
       write_version(flow.id.not_nil!, flow, new_version)
       flow
     end

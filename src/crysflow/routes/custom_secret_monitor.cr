@@ -37,6 +37,7 @@ end
 post "/api/v1/components/:type/fork" do |env|
   env.response.content_type = "application/json"
   Crysflow::CustomRoutes.guard_custom_allowed!
+  Crysflow::ApiKeys.authorize_admin!(env)
   type = env.params.url["type"]
   definition = Crysflow::Components::Registry.get(type) ||
                (raise Crysflow::NotFoundError.new("component #{type.inspect} not found"))
@@ -50,6 +51,7 @@ end
 post "/api/v1/custom-components/compile" do |env|
   env.response.content_type = "application/json"
   Crysflow::CustomRoutes.guard_custom_allowed!
+  Crysflow::ApiKeys.authorize_admin!(env)
   body = Crysflow::RunRoutes.body_json(env)
   source = body["source"]?.try(&.as_s?) ||
            (raise Crysflow::BadRequestError.new("source is required"))
@@ -63,6 +65,7 @@ end
 post "/api/v1/custom-components/invoke" do |env|
   env.response.content_type = "application/json"
   Crysflow::CustomRoutes.guard_custom_allowed!
+  Crysflow::ApiKeys.authorize_admin!(env)
   body = Crysflow::RunRoutes.body_json(env)
   source = body["source"]?.try(&.as_s?) ||
            (raise Crysflow::BadRequestError.new("source is required"))
@@ -76,6 +79,7 @@ end
 # --- encrypted global variables (§10) ------------------------------------
 
 put "/api/v1/variables/:name" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   body = Crysflow::RunRoutes.body_json(env)
   name = env.params.url["name"]

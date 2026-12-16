@@ -34,7 +34,7 @@ module Crysflow
       context = Engine::RunContext.new(
         flow_id: flow.id || flow.name,
         session_id: session_id,
-        variables: GlobalVariables.snapshot(Server.database),
+        variables: GlobalVariables.snapshot_for(Server.database, GlobalVariables.required_names(flow)),
         timeout: timeout_raw ? timeout_raw.milliseconds : 10.minutes,
       )
       context.tweak_overrides = overrides
@@ -60,7 +60,8 @@ post "/api/v1/validate" do |env|
   flow = Crysflow::Flow::Flow.from_json(body)
   issues = Crysflow::Flow::Validator.validate(flow,
     known_components: Crysflow::Engine.default_registry.keys.to_set,
-    known_variables: Crysflow::Server.global_variables.keys.to_set)
+    known_variables: Crysflow::GlobalVariables.snapshot_for(
+      Crysflow::Server.database, Crysflow::GlobalVariables.required_names(flow)).keys.to_set)
   {
     "valid"  => JSON::Any.new(issues.none? { |i| i.error? }),
     "issues" => JSON::Any.new(issues.map { |i| JSON::Any.new(i.to_json_object) }),

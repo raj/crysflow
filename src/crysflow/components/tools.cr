@@ -71,10 +71,14 @@ module Crysflow::Components
     end
 
     def call(args_json : String) : String
-      expression = JSON.parse(args_json)["expression"]?.try(&.as_s?) || ""
+      parsed = JSON.parse(args_json)
+      obj = parsed.as_h? || raise Calculator::Error.new("calculator arguments must be a JSON object")
+      expression = obj["expression"]?.try(&.as_s?) || ""
       Calculator.evaluate(expression).to_s
     rescue ex : Calculator::Error
       ex.message.not_nil!
+    rescue ex : JSON::ParseException
+      "error: invalid calculator arguments: #{ex.message}"
     end
   end
 
@@ -261,14 +265,32 @@ module Crysflow::Components
       uri = DataSupport.guarded_url(url)
       hdrs = HTTP::Headers.new
       @headers.each { |k, v| hdrs[k] = v }
-      response = case method
-                 when "POST"   then HTTP::Client.post(uri, headers: hdrs, body: body)
-                 when "PUT"    then HTTP::Client.put(uri, headers: hdrs, body: body)
-                 when "PATCH"  then HTTP::Client.patch(uri, headers: hdrs, body: body)
-                 when "DELETE" then HTTP::Client.delete(uri, headers: hdrs)
-                 else               HTTP::Client.get(uri, headers: hdrs)
-                 end
-      "HTTP #{response.status_code}\n#{response.body[0, 100_000]}"
+      captured_status : HTTP::Status? = nil
+      captured_body = ""
+      read_capped = ->(resp : HTTP::Client::Response) {
+        captured_status = resp.status
+        remaining = DataSupport::MAX_HTTP_BYTES.to_i64
+        buffer = Bytes.new(16_384)
+        io = IO::Memory.new
+        loop do
+          n = resp.body_io.read(buffer)
+          break if n == 0
+
+          remaining -= n
+          raise Crysflow::UpstreamError.new("response too large") if remaining < 0
+
+          io.write(buffer[0, n])
+        end
+        io.to_s
+      }
+      captured_body = case method
+                      when "POST"   then HTTP::Client.post(uri, headers: hdrs, body: body, &read_capped)
+                      when "PUT"    then HTTP::Client.put(uri, headers: hdrs, body: body, &read_capped)
+                      when "PATCH"  then HTTP::Client.patch(uri, headers: hdrs, body: body, &read_capped)
+                      when "DELETE" then HTTP::Client.delete(uri, headers: hdrs, &read_capped)
+                      else               HTTP::Client.get(uri, headers: hdrs, &read_capped)
+                      end
+      "HTTP #{captured_status.not_nil!.code}\n#{captured_body[0, 100_000]}"
     rescue ex : JSON::ParseException | URI::Error | Socket::Error | IO::Error | Crysflow::ForbiddenError
       "error: #{ex.message}"
     end

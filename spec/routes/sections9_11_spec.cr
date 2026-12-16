@@ -1,4 +1,5 @@
 require "../support/app"
+require "../../src/crysflow/secrets"
 
 private def sec_post(path : String, body : String) : HTTP::Client::Response
   call_request_on_app(HTTP::Request.new("POST", path,
@@ -15,10 +16,15 @@ describe Crysflow::Secrets do
     stored.starts_with?("v1:").should be_true
     stored.includes?("sk-secret").should be_false
     Crysflow::Secrets.decrypt(stored).should eq("sk-secret-123")
-    Crysflow::Secrets.decrypt("plain").should eq("plain")
+    expect_raises(Crysflow::Error, /unsupported format/) do
+      Crysflow::Secrets.decrypt("plain")
+    end
   end
 
   it "persists variables encrypted and resolves them over env" do
+    config = Crysflow::Config.new(env: "test", database_url: ":memory:",
+      secret_key: Base64.strict_encode(Bytes.new(32, 7_u8)))
+    Crysflow::Server.configure(config)
     db = Crysflow::Server.database
     Crysflow::GlobalVariables.set(db, "MY_SECRET", "db-value", secret: true)
     row = db.query_one("SELECT value FROM global_variables WHERE name = 'MY_SECRET'", as: String)

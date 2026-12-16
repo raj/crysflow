@@ -57,6 +57,7 @@ module Crysflow::Flow
     getter advanced : Bool
     getter list : Bool
     getter options : Array(JSON::Any)?
+    getter tool_mode : Bool
     getter extra : Hash(String, JSON::Any) # unknown keys, preserved verbatim
 
     def initialize(
@@ -72,6 +73,7 @@ module Crysflow::Flow
       @advanced : Bool = false,
       @list : Bool = false,
       @options : Array(JSON::Any)? = nil,
+      @tool_mode : Bool = false,
       @extra : Hash(String, JSON::Any) = {} of String => JSON::Any,
     )
       @display_name = display_name || name

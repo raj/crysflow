@@ -26,6 +26,8 @@ module Crysflow
     getter secret_key : String
     getter allow_custom_components : Bool
     getter allow_code_execution : Bool
+    getter auth_required : Bool
+    getter allow_private_urls : Bool
 
     def initialize(
       @host : String = "0.0.0.0",
@@ -36,6 +38,8 @@ module Crysflow
       @secret_key : String = "",
       @allow_custom_components : Bool = true,
       @allow_code_execution : Bool = false,
+      @auth_required : Bool = false,
+      @allow_private_urls : Bool = false,
     )
     end
 
@@ -67,8 +71,10 @@ module Crysflow
         secret_key: secret_key,
         # Custom components are OFF by default outside development: compiling
         # and running user code must be an explicit opt-in (review finding #1).
-        allow_custom_components: parse_bool("CRYSFLOW_ALLOW_CUSTOM_COMPONENTS", get.call("CRYSFLOW_ALLOW_CUSTOM_COMPONENTS"), env_name == "development"),
+        allow_custom_components: parse_bool("CRYSFLOW_ALLOW_CUSTOM_COMPONENTS", get.call("CRYSFLOW_ALLOW_CUSTOM_COMPONENTS"), false),
         allow_code_execution: parse_bool("CRYSFLOW_ALLOW_CODE_EXECUTION", get.call("CRYSFLOW_ALLOW_CODE_EXECUTION"), false),
+        auth_required: parse_bool("CRYSFLOW_AUTH_REQUIRED", get.call("CRYSFLOW_AUTH_REQUIRED"), env_name != "test" && env_name != "development"),
+        allow_private_urls: parse_bool("CRYSFLOW_ALLOW_PRIVATE_URLS", get.call("CRYSFLOW_ALLOW_PRIVATE_URLS"), false),
       )
     end
 

@@ -154,6 +154,11 @@ module Crysflow::Engine
       remaining = indegree.size
       while remaining > 0
         raise CancelledError.new if context.cancelled?
+        if context.expired?
+          raise Crysflow::UpstreamError.new(
+            "run exceeded its deadline",
+            {"timeout_ms" => JSON::Any.new(context.timeout.try(&.total_milliseconds.to_i64) || 0)})
+        end
 
         completion = await_completion(done, context, graph)
         if error = completion.error
@@ -273,6 +278,18 @@ module Crysflow::Engine
       raise ex
     end
 
+    # Runs `block` in a child fiber when `context.timeout` is set.
+    #
+    # IMPORTANT (documented limitation): Crystal fibers cannot be killed.
+    # On timeout/cancellation we raise in the OUTER fiber, but the inner
+    # work keeps running until it cooperatively observes cancellation —
+    # and the caller (`run_task`) deliberately does NOT release the
+    # concurrency slot until the inner fiber truly finishes, so the
+    # advertised concurrency limit is never violated by orphaned work.
+    # Components that ignore cancellation can therefore outlive a timed-out
+    # vertex; providers/tools should honor `context.cancelled?` (the LLM
+    # behavior and Delay do; raw HTTP calls rely on socket timeouts from
+    # `langchain_config`).
     private def self.run_with_timeout(node : Crysflow::Flow::Node, context : RunContext, &block : -> PortValue) : PortValue
       timeout = context.timeout
       return yield unless timeout
@@ -287,19 +304,44 @@ module Crysflow::Engine
         end
       end
 
+      outcome : Outcome? = nil
+      timed_out = false
+      cancelled = false
+
       select
-      when outcome = inner.receive
-        if error = outcome.error
-          raise error
-        end
-        outcome.value.not_nil!
+      when received = inner.receive
+        outcome = received
       when timeout(timeout)
-        raise Crysflow::UpstreamError.new(
-          "vertex #{node.id} timed out after #{timeout.total_seconds}s",
-          {"vertex_id" => JSON::Any.new(node.id), "timeout_ms" => JSON::Any.new(timeout.total_milliseconds.to_i64)})
+        timed_out = true
       when _ = context.cancel_channel.receive
+        cancelled = true
+      end
+
+      if timed_out || cancelled
+        # Wait for the orphaned work to actually finish (it observes
+        # cancellation cooperatively); only then may the caller release
+        # the semaphore slot. Its result is discarded.
+        loop do
+          select
+          when received = inner.receive
+            outcome = received
+            break
+          when timeout(100.milliseconds)
+          end
+        end
+        if timed_out && !cancelled
+          raise Crysflow::UpstreamError.new(
+            "vertex #{node.id} timed out after #{timeout.not_nil!.total_seconds}s",
+            {"vertex_id" => JSON::Any.new(node.id), "timeout_ms" => JSON::Any.new(timeout.not_nil!.total_milliseconds.to_i64)})
+        end
         raise CancelledError.new
       end
+
+      result = outcome.not_nil!
+      if error = result.error
+        raise error
+      end
+      result.value.not_nil!
     rescue ex : Channel::ClosedError
       raise CancelledError.new if context.cancelled?
 

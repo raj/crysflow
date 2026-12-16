@@ -51,6 +51,7 @@ end
 # --- files --------------------------------------------------------------
 
 post "/api/v1/flows/:id/files" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   body = Crysflow::RunRoutes.body_json(env)
   name = body["name"]?.try(&.as_s?) ||
@@ -71,6 +72,7 @@ get "/api/v1/flows/:id/files" do |env|
 end
 
 delete "/api/v1/files/:id" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   id = env.params.url["id"]
   deleted = Crysflow::FlowFiles.delete(Crysflow::Server.database, id)
@@ -95,6 +97,7 @@ post "/api/v1/mcp" do |env|
 end
 
 get "/api/v1/mcp" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   flows = Crysflow::FlowRoutes.repository.list
   Crysflow::McpServer.tools_list(flows).to_json
@@ -114,19 +117,42 @@ get "/embed.js" do |env|
       var box = document.createElement("div");
       box.id = "crysflow-widget";
       box.style.cssText = "position:fixed;right:16px;bottom:16px;width:340px;max-width:90vw;background:#fff;border:1px solid #ddd;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.15);font-family:system-ui,sans-serif;z-index:9999";
-      box.innerHTML = '<div style="padding:10px 14px;border-bottom:1px solid #eee;font-weight:600">CrysFlow chat</div>' +
-        '<div id="crysflow-messages" style="max-height:300px;overflow:auto;padding:10px 14px"></div>' +
-        '<form id="crysflow-form" style="display:flex;gap:6px;padding:10px;border-top:1px solid #eee">' +
-        '<input id="crysflow-input" style="flex:1" placeholder="Type a message...">' +
-        '<button type="submit">Send</button></form>';
+      var header = document.createElement("div");
+      header.style.cssText = "padding:10px 14px;border-bottom:1px solid #eee;font-weight:600";
+      header.textContent = "CrysFlow chat";
+      var log = document.createElement("div");
+      log.id = "crysflow-messages";
+      log.style.cssText = "max-height:300px;overflow:auto;padding:10px 14px";
+      var form = document.createElement("form");
+      form.id = "crysflow-form";
+      form.style.cssText = "display:flex;gap:6px;padding:10px;border-top:1px solid #eee";
+      var input = document.createElement("input");
+      input.id = "crysflow-input";
+      input.style.flex = "1";
+      input.placeholder = "Type a message...";
+      var button = document.createElement("button");
+      button.type = "submit";
+      button.textContent = "Send";
+      form.appendChild(input);
+      form.appendChild(button);
+      box.appendChild(header);
+      box.appendChild(log);
+      box.appendChild(form);
       document.body.appendChild(box);
-      var form = document.getElementById("crysflow-form");
-      var input = document.getElementById("crysflow-input");
-      var messages = document.getElementById("crysflow-messages");
+      var messages = log;
+      function addLine(who, text) {
+        var row = document.createElement("div");
+        var bold = document.createElement("b");
+        bold.textContent = who + ": ";
+        row.appendChild(bold);
+        row.appendChild(document.createTextNode(String(text)));
+        messages.appendChild(row);
+        messages.scrollTop = messages.scrollHeight;
+      }
       form.addEventListener("submit", async function (e) {
         e.preventDefault();
         var text = input.value; if (!text) return;
-        messages.innerHTML += "<div><b>You:</b> " + text + "</div>";
+        addLine("You", text);
         input.value = "";
         var res = await fetch(base + "/api/v1/run/" + flowId, {
           method: "POST",
@@ -135,8 +161,7 @@ get "/embed.js" do |env|
         });
         var data = await res.json();
         var out = (data.outputs && Object.values(data.outputs)[0]) || "(no output)";
-        messages.innerHTML += "<div><b>AI:</b> " + out + "</div>";
-        messages.scrollTop = messages.scrollHeight;
+        addLine("AI", out);
       });
     }
   })();
@@ -155,6 +180,7 @@ get "/api/v1/api-keys" do |env|
 end
 
 post "/api/v1/api-keys" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   body = Crysflow::RunRoutes.body_json(env)
   name = body["name"]?.try(&.as_s?) || "unnamed"
@@ -165,6 +191,7 @@ post "/api/v1/api-keys" do |env|
 end
 
 delete "/api/v1/api-keys/:id" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   id = env.params.url["id"]
   deleted = Crysflow::ApiKeys.revoke(Crysflow::Server.database, id)
@@ -183,6 +210,7 @@ get "/api/v1/variables" do |env|
 end
 
 post "/api/v1/variables" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   body = Crysflow::RunRoutes.body_json(env)
   name = body["name"]?.try(&.as_s?) ||
@@ -194,6 +222,7 @@ post "/api/v1/variables" do |env|
 end
 
 delete "/api/v1/variables/:name" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   name = env.params.url["name"]
   existed = Crysflow::GlobalVariables.delete(Crysflow::Server.database, name)

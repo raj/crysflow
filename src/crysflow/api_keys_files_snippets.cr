@@ -28,9 +28,10 @@ module Crysflow
       return false if key.empty?
 
       hashed = hash_key(key)
-      bound = db.query_one?("SELECT flow_id FROM api_keys WHERE key_hash = ?", hashed, as: String?)
-      return false unless bound
+      row = db.query_one?("SELECT flow_id, 1 FROM api_keys WHERE key_hash = ?", hashed, as: {String?, Int32})
+      return false unless row
 
+      bound = row[0]
       bound.nil? || bound == flow_id
     end
 
@@ -43,14 +44,25 @@ module Crysflow
       db.exec("DELETE FROM api_keys WHERE id = ?", id).rows_affected > 0
     end
 
-    # Enforces `x-api-key` when any key exists for this flow (or globally).
-    # Local/test mode with no keys is open. A key authorizes runs of its
-    # bound flow (by stored id or name) and global keys (unbound) authorize
-    # every flow; a key bound to another flow never does.
+    def self.auth_required? : Bool
+      Server.config.auth_required
+    end
+
+    # True when any key exists at all (enforcement is on even if this
+    # caller has no key yet — fail closed rather than open).
+    def self.any_keys?(db : ::DB::Database) : Bool
+      db.query_one("SELECT COUNT(*) FROM api_keys", as: Int32) > 0
+    end
+
+    # Enforces `x-api-key`. When auth is required (any environment except
+    # test/development without an explicit override) or when any key
+    # exists, a valid key is mandatory. A key authorizes runs of its bound
+    # flow (by stored id or name); unbound (global) keys authorize every
+    # flow; a key bound to another flow never does.
     def self.authorize!(env : HTTP::Server::Context, flow_id : String, flow_name : String? = nil) : Nil
       db = Server.database
-      total = db.query_one("SELECT COUNT(*) FROM api_keys", as: Int32)
-      return if total == 0
+      required = auth_required? || any_keys?(db)
+      return unless required
 
       key = env.request.headers["x-api-key"]? || env.request.headers["X-Api-Key"]? || ""
       authorized = valid_for?(db, key, flow_id) ||
@@ -60,19 +72,59 @@ module Crysflow
       end
       nil
     end
+
+    # Admin gate for key/variable management and other sensitive surfaces.
+    # Only an unbound (global) key satisfies it; keys bound to a flow never
+    # grant administration. When no keys exist yet this is the bootstrap
+    # window — first key creation stays open, everything after is gated.
+    def self.authorize_admin!(env : HTTP::Server::Context) : Nil
+      db = Server.database
+      return unless auth_required? || any_keys?(db)
+
+      key = env.request.headers["x-api-key"]? || env.request.headers["X-Api-Key"]? || ""
+      unless valid_global?(db, key)
+        raise Crysflow::UnauthorizedError.new("invalid or missing API key")
+      end
+      nil
+    end
+
+    def self.valid_global?(db : ::DB::Database, key : String) : Bool
+      return false if key.empty?
+
+      hashed = hash_key(key)
+      row = db.query_one?("SELECT flow_id, 1 FROM api_keys WHERE key_hash = ?", hashed, as: {String?, Int32})
+      return false unless row
+
+      row[0].nil?
+    end
   end
 
   # Flow files on disk under Server.files_root (IMPLEMENTATION_3_14.md §8).
   module FlowFiles
     def self.store(db : ::DB::Database, flow_id : String?, name : String, content : String) : String
-      if name.includes?("..")
+      # Flat file names only: no separators, no traversal, no absolute paths.
+      if name.empty? || name.includes?("..") || name.includes?("/") || name.includes?("\\") || name.starts_with?("/")
         raise Crysflow::BadRequestError.new("invalid file name: #{name.inspect}")
       end
       FileUtils.mkdir_p(Server.files_root)
-      File.write(Server.flows_files_path(name), content)
-      id = UUID.random.to_s
-      db.exec("INSERT INTO files (id, flow_id, path, mime_type, size, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        id, flow_id, name, mime_for(name), content.bytesize.to_i64, Time.utc.to_rfc3339)
+      target = Server.flows_files_path(name)
+      if File.exists?(target)
+        raise Crysflow::ConflictError.new("file already exists: #{name.inspect}")
+      end
+      # Write to a temp file in the same directory, then rename into place
+      # only after the DB row exists — a failed INSERT never leaves orphans
+      # that later run flows could read.
+      tmp = "#{target}.tmp-#{UUID.random.to_s}"
+      File.write(tmp, content)
+      begin
+        id = UUID.random.to_s
+        db.exec("INSERT INTO files (id, flow_id, path, mime_type, size, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+          id, flow_id, name, mime_for(name), content.bytesize.to_i64, Time.utc.to_rfc3339)
+      rescue ex
+        File.delete(tmp) if File.exists?(tmp)
+        raise ex
+      end
+      File.rename(tmp, target)
       id
     end
 

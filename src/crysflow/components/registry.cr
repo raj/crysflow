@@ -198,7 +198,7 @@ module Crysflow::Components
       obj["version"] = JSON::Any.new(version)
       obj["runtime"] = JSON::Any.new(runtime)
       obj["params"] = JSON::Any.new(params.map do |p|
-        JSON::Any.new({
+        field = {
           "name"            => JSON::Any.new(p.name),
           "display_name"    => JSON::Any.new(p.display_name),
           "_input_type"     => JSON::Any.new(p.widget),
@@ -210,7 +210,17 @@ module Crysflow::Components
           "input_types"     => p.input_types ? JSON::Any.new(p.input_types.not_nil!.map { |t| JSON::Any.new(t) }) : JSON::Any.new(nil),
           "global_variable" => p.global_variable ? JSON::Any.new(p.global_variable) : JSON::Any.new(nil),
           "info"            => JSON::Any.new(p.info),
-        })
+          "multiline"       => JSON::Any.new(p.multiline),
+          "tool_mode"       => JSON::Any.new(p.tool_mode),
+          "password"        => JSON::Any.new(p.password),
+        }
+        if dv = p.default_value
+          field["default_value"] = dv
+        end
+        if p.options
+          field["options"] = JSON::Any.new(p.options.not_nil!.map { |o| JSON::Any.new(o) })
+        end
+        JSON::Any.new(field)
       end)
       obj
     end

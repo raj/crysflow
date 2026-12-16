@@ -110,7 +110,8 @@ module Crysflow
             flow_id #{uuid} NOT NULL REFERENCES flows(id),
             data #{json} NOT NULL,
             version INTEGER NOT NULL,
-            created_at #{ts} NOT NULL
+            created_at #{ts} NOT NULL,
+            UNIQUE (flow_id, version)
           )
           SQL
           <<-SQL,

@@ -9,11 +9,20 @@ export class ApiError extends Error {
   status: number;
   type: string;
   details: Record<string, unknown>;
-  constructor(status: number, body: ApiErrorBody) {
-    super(body.error.message);
+  constructor(status: number, body: ApiErrorBody | null) {
+    super(body?.error?.message ?? `HTTP ${status}`);
     this.status = status;
-    this.type = body.error.type;
-    this.details = body.error.details;
+    this.type = body?.error?.type ?? "http_error";
+    this.details = body?.error?.details ?? {};
+  }
+}
+
+function parseBody(text: string): unknown {
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
   }
 }
 
@@ -24,8 +33,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
-  const parsed = text ? JSON.parse(text) : null;
-  if (!res.ok) throw new ApiError(res.status, parsed as ApiErrorBody);
+  const parsed = parseBody(text);
+  if (!res.ok) throw new ApiError(res.status, parsed as ApiErrorBody | null);
   return parsed as T;
 }
 
@@ -62,6 +71,11 @@ export interface ComponentParam {
   input_types: string[] | null;
   global_variable: string | null;
   info: string;
+  default_value?: unknown;
+  options?: string[];
+  multiline?: boolean;
+  password?: boolean;
+  tool_mode?: boolean;
 }
 
 export interface ComponentOutput {
@@ -186,7 +200,7 @@ async function requestWithKey<T>(
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
-  const parsed = text ? JSON.parse(text) : null;
-  if (!res.ok) throw new ApiError(res.status, parsed as ApiErrorBody);
+  const parsed = parseBody(text);
+  if (!res.ok) throw new ApiError(res.status, parsed as ApiErrorBody | null);
   return parsed as T;
 }

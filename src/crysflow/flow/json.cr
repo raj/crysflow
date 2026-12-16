@@ -107,10 +107,17 @@ module Crysflow::Flow
     private def self.parse_graph(data : Hash(String, JSON::Any)) : Graph
       nodes = [] of Node
       notes = [] of Note
+      seen_ids = Set(String).new
       (data["nodes"]?.try(&.as_a?) || [] of JSON::Any).each do |raw|
         case parsed = parse_node(raw)
-        when Node then nodes << parsed
-        when Note then notes << parsed
+        when Node
+          if seen_ids.includes?(parsed.id)
+            raise Crysflow::ValidationError.new("duplicate node id #{parsed.id.inspect}")
+          end
+          seen_ids.add(parsed.id)
+          nodes << parsed
+        when Note
+          notes << parsed
         end
       end
 
@@ -156,6 +163,10 @@ module Crysflow::Flow
           next
         end
         field = parse_field(key, value)
+        if fields.has_key?(field.name)
+          raise Crysflow::ValidationError.new(
+            "duplicate field #{field.name.inspect} in node #{id.inspect}")
+        end
         fields[field.name] = field
       end
 
@@ -226,6 +237,7 @@ module Crysflow::Flow
         advanced: bool_or(obj, "advanced", false),
         list: bool_or(obj, "list", false),
         options: obj["options"]?.try(&.as_a?),
+        tool_mode: bool_or(obj, "tool_mode", false),
         extra: unknown_keys(obj, FIELD_KNOWN_KEYS),
       )
     end

@@ -27,8 +27,10 @@ end
 
 record TestResponse, status : Int32, json : JSON::Any, headers : HTTP::Headers
 
-def json_request(method : String, path : String) : TestResponse
-  response = call_request_on_app(HTTP::Request.new(method, path))
+def json_request(method : String, path : String, hdrs : Hash(String, String)? = nil) : TestResponse
+  headers = HTTP::Headers.new
+  hdrs.try &.each { |k, v| headers[k] = v }
+  response = call_request_on_app(HTTP::Request.new(method, path, headers))
   TestResponse.new(
     status: response.status_code,
     json: JSON.parse(response.body),

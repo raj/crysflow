@@ -42,9 +42,15 @@ export const useEditorStore = create<EditorState>((set) => ({
   selectedNodeId: null,
   setSelectedNode: (id) => set({ selectedNodeId: id }),
 
-  apiKey: localStorage.getItem("crysflow.api_key") ?? "",
+  // Session-scoped only: a long-lived localStorage token is readable by
+  // any XSS on this origin. The operator re-enters/pastes per session.
+  apiKey: sessionStorage.getItem("crysflow.api_key") ?? "",
   setApiKey: (key) => {
-    localStorage.setItem("crysflow.api_key", key);
+    if (key) {
+      sessionStorage.setItem("crysflow.api_key", key);
+    } else {
+      sessionStorage.removeItem("crysflow.api_key");
+    }
     set({ apiKey: key });
   },
 }));

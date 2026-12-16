@@ -155,7 +155,7 @@ module Crysflow::Flow
           next unless field.required
           next if field.global_variable
           next if field.value_present?
-          next if node.tool_mode && field.extra["tool_mode"]?.try(&.as_bool?)
+          next if node.tool_mode && field.tool_mode
           next if graph.incoming(node.id).any? { |e| e.target_handle.name == field.name }
 
           issues << Issue.new(Issue::Severity::Error, "required_missing",

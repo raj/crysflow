@@ -1,6 +1,7 @@
 require "json"
 require "digest/sha256"
 require "file_utils"
+require "mutex"
 
 module Crysflow
   # Custom-component pipelines (ADR-0001, spike-validated):
@@ -15,6 +16,12 @@ module Crysflow
   module CustomComponents
     record Artifact, hash : String, wasm_path : String?, binary_path : String?
 
+    COMPILE_TIMEOUT  = 120.seconds
+    MAX_OUTPUT_BYTES = 1_000_000
+
+    @@compile_locks = {} of String => Mutex
+    @@locks_mutex = Mutex.new
+
     def self.cache_dir : String
       ENV["CRYSFLOW_CUSTOM_CACHE"]? || File.join(Dir.tempdir, "crysflow-custom")
     end
@@ -23,12 +30,29 @@ module Crysflow
       Digest::SHA256.hexdigest(source)
     end
 
+    private def self.compile_lock_for(hash : String) : Mutex
+      @@locks_mutex.synchronize do
+        @@compile_locks[hash] ||= Mutex.new
+      end
+    end
+
     def self.compile(source : String, runtime : String) : Artifact
       hash = source_hash(source)
+      # Serialize concurrent compilations of the same source: both callers
+      # would otherwise write the same cache files at the same time.
+      compile_lock_for(hash).synchronize do
+        compile_locked(source, runtime, hash)
+      end
+    end
+
+    private def self.compile_locked(source : String, runtime : String, hash : String) : Artifact
       dir = File.join(cache_dir, hash)
       FileUtils.mkdir_p(dir)
       src_path = File.join(dir, "component.cr")
-      File.write(src_path, source)
+      # Atomic source write (tmp + rename): readers never see a torn file.
+      tmp_path = "#{src_path}.tmp-#{Process.pid}"
+      File.write(tmp_path, source)
+      File.rename(tmp_path, src_path)
 
       case runtime
       when "wasm"
@@ -54,11 +78,25 @@ module Crysflow
       end
     end
 
+    # Runs the Crystal compiler with a hard timeout (kills the process on
+    # expiry) and bounded captured output.
     private def self.run_compiler(args : Array(String)) : Nil
       output = IO::Memory.new
-      status = Process.run("crystal", args, output: output, error: output)
-      unless status.success?
-        raise Crysflow::UpstreamError.new("component compilation failed: #{output.to_s[0, 400]}")
+      process = Process.new("crystal", args, output: output, error: output)
+      done = Channel(Bool).new(1)
+      spawn do
+        status = process.wait
+        done.send(status.success?)
+      end
+
+      select
+      when success = done.receive
+        unless success
+          raise Crysflow::UpstreamError.new("component compilation failed: #{output.to_s[0, 400]}")
+        end
+      when timeout(COMPILE_TIMEOUT)
+        process.terminate
+        raise Crysflow::UpstreamError.new("component compilation timed out after #{COMPILE_TIMEOUT.total_seconds}s")
       end
       nil
     end
@@ -86,13 +124,21 @@ module Crysflow
       select
       when success = done.receive
         unless success
-          raise Crysflow::UpstreamError.new("custom component exited with failure: #{stderr.to_s[0, 300]}")
+          raise Crysflow::UpstreamError.new("custom component exited with failure: #{truncate(stderr.to_s, 300)}")
         end
-        JSON.parse(stdout.to_s)
+        output = stdout.to_s
+        if output.bytesize > MAX_OUTPUT_BYTES
+          raise Crysflow::UpstreamError.new("custom component output too large (> #{MAX_OUTPUT_BYTES} bytes)")
+        end
+        JSON.parse(output)
       when timeout(timeout)
         process.terminate
         raise Crysflow::UpstreamError.new("custom component timed out after #{timeout.total_seconds}s")
       end
+    end
+
+    private def self.truncate(text : String, max : Int32) : String
+      text.size <= max ? text : text[0, max]
     end
 
     private def self.wasm_command(artifact : Artifact) : Array(String)
@@ -112,12 +158,17 @@ module Crysflow
     end
 
     @@runner_script : String?
+    @@runner_mutex = Mutex.new
 
     private def self.wasm_runner_script : String
-      @@runner_script ||= begin
+      @@runner_mutex.synchronize do
+        runner = @@runner_script
+        return runner if runner
+
         path = File.join(cache_dir, "wasi_runner.mjs")
         FileUtils.mkdir_p(File.dirname(path))
-        File.write(path, <<-JS)
+        tmp_path = "#{path}.tmp-#{Process.pid}"
+        File.write(tmp_path, <<-JS)
           import { readFileSync } from "node:fs";
           import { WASI } from "node:wasi";
           const wasi = new WASI({ version: "preview1", args: [], env: {}, preopens: {}, stdin: 0, stdout: 1, stderr: 2 });
@@ -125,7 +176,8 @@ module Crysflow
           const { instance } = await WebAssembly.instantiate(source, wasi.getImportObject());
           wasi.start(instance);
           JS
-        path
+        File.rename(tmp_path, path)
+        @@runner_script = path
       end
     end
 

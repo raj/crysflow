@@ -80,7 +80,6 @@ module Crysflow
     def self.seed_templates : Nil
       return if @@templates_seeded
 
-      @@templates_seeded = true
       repository = FlowRoutes.repository
       Templates::STARTERS.each do |template|
         flow = Flow::Flow.from_json(template[:json])
@@ -88,8 +87,11 @@ module Crysflow
 
         repository.create(flow)
       end
+      @@templates_seeded = true
       nil
-    rescue
+    rescue ex
+      STDERR.puts "crysflow: template seeding failed (will retry next configure): #{ex.message}"
+      @@templates_seeded = false
       nil
     end
 

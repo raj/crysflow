@@ -7,6 +7,19 @@ module Crysflow
       FlowRepository.new(Server.database, Server.config.store)
     end
 
+    # Auth gate for write/admin flow operations. Reads of a single flow by a
+    # known id still go through run authorization when needed; mutations and
+    # key management require a valid key whenever auth is on.
+    def self.authorize_write!(env : HTTP::Server::Context) : Nil
+      ApiKeys.authorize_admin!(env)
+      nil
+    end
+
+    def self.authorize_flow!(env : HTTP::Server::Context, flow : Flow::Flow) : Nil
+      ApiKeys.authorize!(env, flow.id || flow.name, flow.name)
+      nil
+    end
+
     def self.parse_body(env : HTTP::Server::Context) : JSON::Any
       RunRoutes.body_json(env) # reuses the JSON body parser (+400 on malformed)
     end
@@ -34,15 +47,24 @@ module Crysflow
       }
     end
 
+    # ZIP entry and download names must be flat file names: strip any path
+    # separators / traversal from the (user-controlled) flow name.
+    def self.safe_file_name(name : String) : String
+      base = name.gsub(/[^A-Za-z0-9._-]+/, "_").strip("_")
+      base = "flow" if base.empty? || base == "." || base == ".."
+      base.ends_with?(".json") ? base : "#{base}.json"
+    end
+
     def self.zip_bytes(flows : Array(Flow::Flow)) : Bytes
       entries = {} of String => String
-      flows.each { |flow| entries["#{flow.name}.json"] = flow.to_json }
+      flows.each { |flow| entries[safe_file_name(flow.name)] = flow.to_json }
       ZipWriter.build(entries)
     end
   end
 end
 
 post "/api/v1/flows" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   flow = Crysflow::FlowRoutes.flow_from_body(env)
   created = Crysflow::FlowRoutes.repository.create(flow)
@@ -70,6 +92,7 @@ get "/api/v1/flows/:id" do |env|
 end
 
 put "/api/v1/flows/:id" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   id = env.params.url["id"]
   body = Crysflow::RunRoutes.body_json(env)
@@ -88,6 +111,7 @@ put "/api/v1/flows/:id" do |env|
 end
 
 delete "/api/v1/flows/:id" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   id = env.params.url["id"]
   deleted = Crysflow::FlowRoutes.repository.delete(id)
@@ -98,6 +122,7 @@ delete "/api/v1/flows/:id" do |env|
 end
 
 post "/api/v1/flows/:id/duplicate" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   id = env.params.url["id"]
   body = Crysflow::RunRoutes.body_json(env)
@@ -113,11 +138,12 @@ get "/api/v1/flows/:id/download" do |env|
   flow = Crysflow::FlowRoutes.repository.get(id) ||
          (raise Crysflow::NotFoundError.new("flow #{id.inspect} not found"))
   env.response.content_type = "application/json"
-  env.response.headers["Content-Disposition"] = %(attachment; filename="#{flow.name}.json")
+  env.response.headers["Content-Disposition"] = %(attachment; filename="#{Crysflow::FlowRoutes.safe_file_name(flow.name)}")
   flow.to_json
 end
 
 post "/api/v1/flows/download" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/zip"
   env.response.headers["Content-Disposition"] = %(attachment; filename="flows.zip")
   body = Crysflow::RunRoutes.body_json(env)
@@ -127,14 +153,16 @@ post "/api/v1/flows/download" do |env|
 end
 
 post "/api/v1/flows/upload" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   body = Crysflow::RunRoutes.body_json(env)
   # Body is either one flow document or {"flows": [doc, ...]}.
   documents = body["flows"]?.try(&.as_a?) || [body]
+  # Validate everything first: a bad document anywhere aborts the whole
+  # import instead of leaving earlier flows committed.
+  parsed = documents.map { |doc| Crysflow::Flow::Flow.from_json(doc) }
   created = [] of String
-  documents.each do |doc|
-    flow = Crysflow::Flow::Flow.from_json(doc)
-    issues = flow.class # (silence unused warnings paths)
+  parsed.each do |flow|
     saved = Crysflow::FlowRoutes.repository.create(flow)
     created << saved.id.not_nil!
   end
@@ -154,6 +182,7 @@ get "/api/v1/folders" do |env|
 end
 
 post "/api/v1/folders" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   body = Crysflow::RunRoutes.body_json(env)
   name = body["name"]?.try(&.as_s?) ||
@@ -165,6 +194,7 @@ post "/api/v1/folders" do |env|
 end
 
 delete "/api/v1/folders/:id" do |env|
+  Crysflow::ApiKeys.authorize_admin!(env)
   env.response.content_type = "application/json"
   id = env.params.url["id"]
   deleted = Crysflow::FlowRoutes.repository.delete_folder(id)
