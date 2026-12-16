@@ -25,6 +25,7 @@ end
 # --- snippets -----------------------------------------------------------
 
 get "/api/v1/flows/:id/snippets" do |env|
+  Crysflow::Auth.require_auth!(env) if Crysflow::ApiKeys.auth_required?
   env.response.content_type = "application/json"
   id = env.params.url["id"]
   flow = Crysflow::FlowRoutes.repository.get(id) ||
@@ -63,6 +64,7 @@ post "/api/v1/flows/:id/files" do |env|
 end
 
 get "/api/v1/flows/:id/files" do |env|
+  Crysflow::Auth.require_auth!(env) if Crysflow::ApiKeys.auth_required?
   env.response.content_type = "application/json"
   files = Crysflow::FlowFiles.list(Crysflow::Server.database, env.params.url["id"])
   {"files" => JSON::Any.new(files.map do |(id, path, mime)|

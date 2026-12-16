@@ -73,6 +73,7 @@ post "/api/v1/flows" do |env|
 end
 
 get "/api/v1/flows" do |env|
+  Crysflow::Auth.require_auth!(env) if Crysflow::ApiKeys.auth_required?
   env.response.content_type = "application/json"
   search = env.params.query["search"]?
   folder_id = env.params.query["folder_id"]?
@@ -81,6 +82,7 @@ get "/api/v1/flows" do |env|
 end
 
 get "/api/v1/flows/:id" do |env|
+  Crysflow::Auth.require_auth!(env) if Crysflow::ApiKeys.auth_required?
   env.response.content_type = "application/json"
   id = env.params.url["id"]
   repository = Crysflow::FlowRoutes.repository
@@ -170,6 +172,7 @@ post "/api/v1/flows/upload" do |env|
 end
 
 get "/api/v1/folders" do |env|
+  Crysflow::Auth.require_auth!(env) if Crysflow::ApiKeys.auth_required?
   env.response.content_type = "application/json"
   folders = Crysflow::FlowRoutes.repository.list_folders.map do |(id, name, description)|
     JSON::Any.new({

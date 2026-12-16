@@ -100,12 +100,14 @@ module Crysflow
 end
 
 get "/api/v1/runs" do |env|
+  Crysflow::Auth.require_auth!(env) if Crysflow::ApiKeys.auth_required?
   env.response.content_type = "application/json"
   runs = Crysflow::MonitorRoutes.list(env.params.query["flow_id"]?, env.params.query["status"]?)
   {"runs" => JSON::Any.new(runs.map { |r| JSON::Any.new(r) })}.to_json
 end
 
 get "/api/v1/runs/:id" do |env|
+  Crysflow::Auth.require_auth!(env) if Crysflow::ApiKeys.auth_required?
   env.response.content_type = "application/json"
   id = env.params.url["id"]
   db = Crysflow::Server.database

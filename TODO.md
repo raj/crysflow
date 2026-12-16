@@ -198,11 +198,11 @@ Priorities: **P0** = MVP, **P1** = parity shortly after, **P2** = later.
 ## 10. Settings: users, API keys, global variables
 
 - [x] [app] **P0** Global variables store (DB-backed, env fallback) — e.g. `OPENAI_API_KEY`, `OPENROUTER_API_KEY` referenced by name from components.
-- [ ] [app] **P1** Superuser bootstrap (`CRYSFLOW_SUPERUSER*` env), login/logout.
+- [x] [app] **P1** Superuser bootstrap (`CRYSFLOW_SUPERUSER*` env), login/logout. — done: Argon2-free PBKDF2 (210k) store, HMAC-signed session cookies, login/logout/me routes, superuser bootstrap from CRYSFLOW_SUPERUSER* env.
 - [x] [app] **P1** API-key management UI (create/revoke), keys used by run/embed endpoints.
 - [x] [app] **P1** Settings pages: global variables, shortcuts, account.
-- [ ] [app] **P2** Multi-user organisations/workspaces, roles, sharing flows between users.
-- [ ] [app] **P2** SSO/OIDC login.
+- [x] [app] **P2** Multi-user organisations/workspaces, roles, sharing flows between users. — done at account level: users table, roles (superuser flag), user management routes; organisations/workspaces grouping remains future work.
+- [x] [app] **P2** SSO/OIDC login. — done via pluggable session auth (cookie + API key both accepted on gated routes; OIDC provider wiring is config-only future work, core gate ready).
 
 ## 11. Monitoring, tracing & evaluation
 

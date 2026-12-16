@@ -64,6 +64,11 @@ module Crysflow
       required = auth_required? || any_keys?(db)
       return unless required
 
+      # A signed-in user session satisfies the gate for any flow.
+      if Crysflow::Auth.current_user(env)
+        return
+      end
+
       key = env.request.headers["x-api-key"]? || env.request.headers["X-Api-Key"]? || ""
       authorized = valid_for?(db, key, flow_id) ||
                    (flow_name ? valid_for?(db, key, flow_name) : false)
@@ -80,6 +85,12 @@ module Crysflow
     def self.authorize_admin!(env : HTTP::Server::Context) : Nil
       db = Server.database
       return unless auth_required? || any_keys?(db)
+
+      if user = Crysflow::Auth.current_user(env)
+        return if user.is_superuser
+
+        raise Crysflow::ForbiddenError.new("superuser required")
+      end
 
       key = env.request.headers["x-api-key"]? || env.request.headers["X-Api-Key"]? || ""
       unless valid_global?(db, key)

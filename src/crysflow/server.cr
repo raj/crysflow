@@ -72,6 +72,7 @@ module Crysflow
       DB.migrate!(database, config.store)
       Components::Registry.boot!
       GlobalVariables.load_into_server(database)
+      Auth.bootstrap_superuser(database)
       seed_templates
       nil
     end
