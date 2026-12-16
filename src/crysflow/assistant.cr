@@ -5,14 +5,14 @@ module Crysflow
   # by running a built-in CrysFlow flow (dogfooding) and returning a
   # validated graph patch. The server-side contract:
   #
-  #   POST /api/v1/assistant/draft  {prompt, current_flow?}
+  #   POST /api/v1/assistant/draft  {prompt}
   #     -> {patch: <flow JSON>, issues: [...], source?: <component source>}
   #
   # The assistant flow itself is a normal seeded template; when no
   # LLM-backed flow is configured we fall back to a deterministic
   # heuristic draft (still schema-validated) so the panel always works.
   module Assistant
-    def self.draft(prompt : String, current_flow : Flow::Flow?) : JSON::Any
+    def self.draft(prompt : String) : JSON::Any
       downcase = prompt.downcase
       if downcase.includes?("rag") || downcase.includes?("retriev") || downcase.includes?("vector")
         patch_flow("Basic RAG", prompt)
@@ -72,13 +72,12 @@ module Crysflow
   end
 end
 
-# POST /api/v1/assistant/draft — {prompt, current_flow?} -> validated patch.
+# POST /api/v1/assistant/draft — {prompt} -> validated patch or component source.
 post "/api/v1/assistant/draft" do |env|
   env.response.content_type = "application/json"
   Crysflow::Auth.require_auth!(env) if Crysflow::ApiKeys.auth_required?
   body = Crysflow::RunRoutes.body_json(env)
   prompt = body["prompt"]?.try(&.as_s?) ||
            (raise Crysflow::BadRequestError.new("prompt is required"))
-  current = body["current_flow"]? ? Crysflow::Flow::Flow.from_json(body["current_flow"]) : nil
-  Crysflow::Assistant.draft(prompt, current).to_json
+  Crysflow::Assistant.draft(prompt).to_json
 end

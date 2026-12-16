@@ -90,6 +90,7 @@ module Crysflow::Components
           default: JSON::Any.new(true), advanced: true),
         Crysflow::Components::DSL.handle("system_message", ["Message"], display_name: "System Message"),
         Crysflow::Components::DSL.handle("input_value", ["Message"], display_name: "Input"),
+        Crysflow::Components::DSL.handle("memory", ["Memory"], display_name: "Memory"),
       ]
     end
 

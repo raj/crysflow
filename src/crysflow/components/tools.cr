@@ -9,18 +9,25 @@ module Crysflow::Components
     Crysflow::Components.outputs_handler("memory")
 
     @@histories = {} of String => LangChain::Memory::BaseChatHistory
+    @@mutex = Mutex.new
 
-    def self.history_for(session_id : String, k : Int32) : LangChain::Memory::BaseChatHistory
-      @@histories[session_id] ||= LangChain::Memory::WindowBufferMemory.new(k: k)
+    # Histories are scoped per flow: two flows sharing a session id never
+    # read each other's conversation (review C6). Sessions are also
+    # attacker-chosen, so a plain session id is never a global key.
+    def self.history_for(flow_id : String, session_id : String, k : Int32) : LangChain::Memory::BaseChatHistory
+      key = "#{flow_id}/#{session_id}"
+      @@mutex.synchronize do
+        @@histories[key] ||= LangChain::Memory::WindowBufferMemory.new(k: k)
+      end
     end
 
     def self.clear : Nil
-      @@histories.clear
+      @@mutex.synchronize { @@histories.clear }
       nil
     end
 
-    def self.session_messages(session_id : String) : Array(LangChain::Core::Message)
-      history = @@histories[session_id]?
+    def self.session_messages(flow_id : String, session_id : String) : Array(LangChain::Core::Message)
+      history = @@mutex.synchronize { @@histories["#{flow_id}/#{session_id}"]? }
       history ? history.messages : [] of LangChain::Core::Message
     end
 
@@ -47,7 +54,7 @@ module Crysflow::Components
       session_id = inputs.context.session_id || "default" if session_id.empty?
       k = inputs.field_int("k", 10)
       k = 1 if k < 1
-      history = self.class.history_for(session_id, k)
+      history = self.class.history_for(inputs.context.flow_id, session_id, k)
       Crysflow::Engine::PortValue.new("Memory", history)
     end
   end

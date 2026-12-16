@@ -99,11 +99,6 @@ module Crysflow::Components
       nil
     end
 
-    def self.register_factory_only(type : String, factory : Proc(Engine::Component)) : Nil
-      @@factories[type] = factory
-      nil
-    end
-
     @@sources = {} of String => String
 
     # Real Crystal source of a built-in component class, when the class

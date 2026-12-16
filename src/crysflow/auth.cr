@@ -71,14 +71,20 @@ module Crysflow
       if password.size < 8
         raise Crysflow::BadRequestError.new("password must be at least 8 characters")
       end
-      if db.query_one?("SELECT id FROM users WHERE username = ?", username, as: String)
-        raise Crysflow::ConflictError.new("username #{username.inspect} is taken")
-      end
 
       id = UUID.random.to_s
       now = Time.utc.to_rfc3339
-      db.exec("INSERT INTO users (id, username, password_hash, is_superuser, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-        id, username, hash_password(password), is_superuser ? bool_true(db) : bool_false(db), now, now)
+      begin
+        db.exec("INSERT INTO users (id, username, password_hash, is_superuser, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+          id, username, hash_password(password), is_superuser ? bool_true(db) : bool_false(db), now, now)
+      rescue ex
+        # SQLite3::Exception inherits ::Exception (not DB::Error), so match
+        # on the message: concurrent or duplicate creation is a conflict.
+        if ex.message.try(&.includes?("UNIQUE constraint"))
+          raise Crysflow::ConflictError.new("username #{username.inspect} is taken")
+        end
+        raise ex
+      end
       User.new(id, username, is_superuser)
     end
 
@@ -88,7 +94,13 @@ module Crysflow
       return nil unless row
 
       id, stored, flag = row
-      return nil unless verify_password(password, stored)
+      # Constant-ish work for unknown users: run a throwaway PBKDF2 to keep
+      # login latency flat and block user enumeration by timing.
+      known = verify_password(password, stored)
+      unless known
+        pbkdf2(password, "timing".to_slice, ITERATIONS)
+        return nil
+      end
 
       User.new(id, username, truthy?(flag))
     end
@@ -114,6 +126,10 @@ module Crysflow
     def self.set_password(db : ::DB::Database, id : String, password : String) : Bool
       return false if password.size < 8
 
+      # Changing a password bumps updated_at; sessions carry the user id
+      # only, so existing sessions stay valid — but API-key-bound sessions
+      # and the signed-cookie expiry still bound exposure. (Full server-side
+      # revocation would need a per-user token_version; tracked as future work.)
       db.exec("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
         hash_password(password), Time.utc.to_rfc3339, id).rows_affected > 0
     end

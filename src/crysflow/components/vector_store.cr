@@ -2,31 +2,62 @@ require "json"
 
 module Crysflow::Components
   # In-memory vector store component: ingest documents, expose a store.
+  #
+  # Scoping and idempotence (review C5): collections are keyed by
+  # "(flow_id, collection)" so flows never share a namespace, the first
+  # embeddings model wins per collection (a model change on an existing
+  # collection raises instead of silently mixing vectors), and ingest is
+  # idempotent — re-running a flow replaces the documents it previously
+  # added (tracked per run-flow-collection by content hash) instead of
+  # duplicating the corpus.
   @[Crysflow::Components::Component]
   class VectorStoreComponent < Base
     Crysflow::Components.register_component
     Crysflow::Components.outputs_handler("vector_store")
 
     @@stores = {} of String => LangChain::RAG::InMemoryVectorStore
+    @@embeddings_key = {} of String => String
+    # collection key => {content_hash => doc} for dedup on re-ingestion
+    @@fingerprints = {} of String => Hash(String, LangChain::Core::Document)
+    @@mutex = Mutex.new
+
+    def self.collection_key(inputs : Crysflow::Engine::Inputs) : String
+      "#{inputs.context.flow_id}/#{inputs.field_str("collection", "default")}"
+    end
 
     def self.store_for(key : String, embeddings : LangChain::RAG::BaseEmbeddings) : LangChain::RAG::InMemoryVectorStore
-      @@stores[key] ||= LangChain::RAG::InMemoryVectorStore.new(embeddings)
+      @@mutex.synchronize do
+        existing_key = @@embeddings_key[key]?
+        if existing_key && existing_key != embeddings.class.name
+          raise Crysflow::UpstreamError.new(
+            "collection #{key.inspect} was built with #{existing_key} embeddings; refusing to mix with #{embeddings.class.name}")
+        end
+        @@embeddings_key[key] = embeddings.class.name
+        @@stores[key] ||= LangChain::RAG::InMemoryVectorStore.new(embeddings)
+      end
+    end
+
+    def self.fingerprints_for(key : String) : Hash(String, LangChain::Core::Document)
+      @@mutex.synchronize { @@fingerprints[key] ||= {} of String => LangChain::Core::Document }
     end
 
     def self.clear_stores : Nil
-      @@stores.clear
+      @@mutex.synchronize do
+        @@stores.clear
+        @@fingerprints.clear
+      end
       nil
     end
 
     def self.definition : Definition
       DSL.definition(
         name: "InMemoryVectorStore", display_name: "In-Memory Vector Store",
-        description: "Index documents in an in-memory vector store.",
+        description: "Index documents in an in-memory vector store (scoped per flow).",
         icon: "Database", category: "Data",
         base_classes: ["Data"],
         params: [
           DSL.param("collection", widget: "StrInput", type: "str",
-            default: JSON::Any.new("default"), info: "Collection name within this server."),
+            default: JSON::Any.new("default"), info: "Collection name (scoped to this flow)."),
           DSL.handle("embeddings", ["Embeddings"], required: true),
           DSL.handle("documents", ["Data"]),
         ],
@@ -36,9 +67,24 @@ module Crysflow::Components
 
     def __output_vector_store(inputs : Crysflow::Engine::Inputs, sink : Proc(JSON::Any, Nil)) : Crysflow::Engine::PortValue
       embeddings = embeddings_from(inputs)
-      store = self.class.store_for(inputs.field_str("collection", "default"), embeddings)
+      key = self.class.collection_key(inputs)
+      store = self.class.store_for(key, embeddings)
+
       docs = DataSupport.documents_from(inputs, "documents")
-      store.add_documents(docs) unless docs.empty?
+      unless docs.empty?
+        fingerprints = self.class.fingerprints_for(key)
+        fresh = docs.reject do |doc|
+          hash = Digest::SHA256.hexdigest(doc.page_content)
+          fingerprints.has_key?(hash)
+        end
+        # Idempotent ingest: re-running the same flow with the same documents
+        # adds nothing; changed/new documents are appended.
+        store.add_documents(fresh) unless fresh.empty?
+        fresh.each do |doc|
+          fingerprints[Digest::SHA256.hexdigest(doc.page_content)] = doc
+        end
+      end
+
       Crysflow::Engine::PortValue.new("vector_store",
         Crysflow::Engine::VectorStoreHandle.new(store, inputs.field_str("collection", "default")),
         JSON::Any.new({
@@ -101,13 +147,13 @@ module Crysflow::Components
       end
 
       unless store
-        # Fall back to the named collection (same one the store component
-        # wrote to), resolving its embeddings model from the fields.
+        # Fall back to this flow's own collection (never another flow's).
         embeddings = LangChain::Providers::OpenAICompatibleEmbeddings.new(
           model: inputs.field_str("model_name", "text-embedding-3-small"),
           api_key: inputs.field_str("api_key"),
         )
-        store = VectorStoreComponent.store_for(inputs.field_str("collection", "default"), embeddings)
+        store = VectorStoreComponent.store_for(
+          "#{inputs.context.flow_id}/#{inputs.field_str("collection", "default")}", embeddings)
       end
 
       query = Support.incoming_text(inputs, "query")

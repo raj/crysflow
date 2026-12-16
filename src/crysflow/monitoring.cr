@@ -6,6 +6,7 @@ module Crysflow
   # Run/vertex recording sink (IMPLEMENTATION_3_14.md §11): consumes the
   # executor's RunEvent stream and persists rows. Attached by routes.
   class RunRecorder
+    Log = ::Log.for("crysflow.recorder")
     @started_at : String
     @vertex_started : Hash(String, Time)
     @inputs : Hash(String, JSON::Any)
@@ -58,7 +59,8 @@ module Crysflow
       end
       nil
     rescue ex : Exception
-      # Recording must never break a run.
+      # Recording must never break a run — but never vanish silently either.
+      Log.warn(exception: ex) { "run recorder dropped an event" }
       nil
     end
 

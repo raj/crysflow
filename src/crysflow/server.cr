@@ -127,18 +127,21 @@ end
 before_all do |env|
   request_id = Crysflow::Logging.new_request_id
   env.set "crysflow.request_id", request_id
+  env.set "crysflow.started_ns", Time.monotonic.total_nanoseconds.to_i64
   env.response.headers["X-Request-Id"] = request_id
 end
 
 after_all do |env|
   next if Crysflow::Server.config.env == "test"
 
+  started_ns = env.get?("crysflow.started_ns").try(&.as(Int64))
+  duration_ms = started_ns ? ((Time.monotonic.total_nanoseconds - started_ns) / 1_000_000) : 0
   fields = {
     "method"      => JSON::Any.new(env.request.method),
     "path"        => JSON::Any.new(env.request.path),
     "status"      => JSON::Any.new(env.response.status_code),
     "request_id"  => JSON::Any.new(env.get("crysflow.request_id").to_s),
-    "duration_ms" => JSON::Any.new(0),
+    "duration_ms" => JSON::Any.new(duration_ms),
   }
   STDOUT.puts Crysflow::Logging.json_line(Log::Severity::Info, "request", fields)
 end

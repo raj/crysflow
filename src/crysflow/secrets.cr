@@ -57,11 +57,11 @@ module Crysflow
       okm[0, length]
     end
 
-    def self.encryption_key : Bytes
+    private def self.encryption_key : Bytes
       hkdf(master_key, HKDF_INFO_ENC)
     end
 
-    def self.mac_key : Bytes
+    private def self.mac_key : Bytes
       hkdf(master_key, HKDF_INFO_MAC)
     end
 
@@ -210,7 +210,12 @@ module Crysflow
       nil
     end
 
-    # DB values win over environment values of the same name.
+    # DB values win over environment values of the same name — but only for
+    # names that are NOT sensitive infrastructure keys. Provider/model keys
+    # (anything a flow legitimately references) resolve normally; internal
+    # control variables never do.
+    SENSITIVE_PREFIXES = %w[CRYSFLOW_]
+
     def self.resolve(db : ::DB::Database, name : String) : String?
       row = db.query_one?("SELECT value, is_secret FROM global_variables WHERE name = ?", name, as: {String, Int32})
       if row
@@ -220,6 +225,8 @@ module Crysflow
       if value = Server.global_variables[name]?
         return value
       end
+      return nil if SENSITIVE_PREFIXES.any? { |prefix| name.starts_with?(prefix) }
+
       ENV[name]?
     end
   end

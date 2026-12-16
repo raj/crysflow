@@ -11,8 +11,8 @@ module Crysflow
       }
     end
 
-    def self.history_for(session_id : String) : LangChain::Memory::BaseChatHistory
-      Components::ChatMemoryComponent.history_for(session_id, 100)
+    def self.history_for(flow_id : String, session_id : String) : LangChain::Memory::BaseChatHistory
+      Components::ChatMemoryComponent.history_for(flow_id, session_id, 100)
     end
   end
 end
@@ -25,7 +25,7 @@ get "/api/v1/run/:flow_id/memory" do |env|
   flow = Crysflow::RunRoutes.find_flow(env)
   Crysflow::ApiKeys.authorize!(env, flow.id || flow.name, flow.name)
   session_id = env.params.query["session_id"]? || "default"
-  messages = Crysflow::RunExtras.history_for(session_id).messages
+  messages = Crysflow::RunExtras.history_for(flow.id || flow.name, session_id).messages
   {"session_id" => JSON::Any.new(session_id),
    "messages"   => JSON::Any.new(messages.map { |m| JSON::Any.new(Crysflow::RunExtras.message_json(m)) })}.to_json
 end
@@ -36,7 +36,7 @@ put "/api/v1/run/:flow_id/memory" do |env|
   Crysflow::ApiKeys.authorize!(env, flow.id || flow.name, flow.name)
   body = Crysflow::RunRoutes.body_json(env)
   session_id = body["session_id"]?.try(&.as_s?) || env.params.query["session_id"]? || "default"
-  history = Crysflow::RunExtras.history_for(session_id)
+  history = Crysflow::RunExtras.history_for(flow.id || flow.name, session_id)
   history.clear
   (body["messages"]?.try(&.as_a?) || [] of JSON::Any).each do |raw|
     obj = raw.as_h? || next
@@ -56,7 +56,7 @@ delete "/api/v1/run/:flow_id/memory" do |env|
   flow = Crysflow::RunRoutes.find_flow(env)
   Crysflow::ApiKeys.authorize!(env, flow.id || flow.name, flow.name)
   session_id = env.params.query["session_id"]? || "default"
-  Crysflow::RunExtras.history_for(session_id).clear
+  Crysflow::RunExtras.history_for(flow.id || flow.name, session_id).clear
   {"cleared" => JSON::Any.new(session_id)}.to_json
 end
 
@@ -163,8 +163,18 @@ module Crysflow
 end
 
 ws "/api/v1/flows/:flow_id/presence" do |socket, env|
+  # Presence is an authenticated surface: a signed-in session or a valid
+  # API key is required before joining a room.
+  Crysflow::Auth.require_auth!(env)
+  if Crysflow::ApiKeys.auth_required? && Crysflow::Auth.current_user(env).nil?
+    raise Crysflow::UnauthorizedError.new("authentication required")
+  end
+
   flow_id = env.params.url["flow_id"]
-  user = env.params.query["user"]? || "anonymous"
+  # Identity comes from the session/API-key context, never from the query
+  # string (a query-supplied identity is spoofable).
+  user = Crysflow::Auth.current_user(env).try(&.username) ||
+         (env.request.headers["x-api-key"]?.try { |k| Crysflow::ApiKeys.hash_key(k)[0, 12] } || "anonymous")
   outbox = Channel(String).new(64)
   Crysflow::PresenceHub.join(flow_id, outbox)
 

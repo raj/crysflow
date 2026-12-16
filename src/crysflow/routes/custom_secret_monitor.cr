@@ -10,15 +10,6 @@ module Crysflow
       end
       nil
     end
-
-    PURE_STUB = <<-CRYSTAL
-      require "json"
-      request = JSON.parse(STDIN.gets_to_end)
-      fields = request["fields"]?.try(&.as_h?) || {} of String => JSON::Any
-      text = fields["text"]?.try(&.as_s?) || ""
-      STDOUT << JSON::Any.new({"value" => JSON::Any.new(text.upcase), "type" => JSON::Any.new("Message")}).to_json
-      STDOUT.flush
-      CRYSTAL
   end
 end
 
@@ -30,8 +21,16 @@ get "/api/v1/components/:type/source" do |env|
   definition = Crysflow::Components::Registry.get(type) ||
                (raise Crysflow::NotFoundError.new("component #{type.inspect} not found"))
   source = Crysflow::Components::Registry.source_for(type)
-  {"type" => JSON::Any.new(type), "source" => JSON::Any.new(source),
-   "runtime" => JSON::Any.new(definition.runtime)}.to_json
+  if source.empty?
+    env.response.status_code = 501
+    {"error" => JSON::Any.new({
+      "type"    => JSON::Any.new("source_unavailable"),
+      "message" => JSON::Any.new("source is not embedded for this component (custom components carry their own source)"),
+    })}.to_json
+  else
+    {"type" => JSON::Any.new(type), "source" => JSON::Any.new(source),
+     "runtime" => JSON::Any.new(definition.runtime)}.to_json
+  end
 end
 
 post "/api/v1/components/:type/fork" do |env|

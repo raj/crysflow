@@ -32,16 +32,21 @@ end
 # through the CrysFlow executor. The simplest robust form: return the
 # launch recipe clients can use locally (command + env), since the stdio
 # transport itself is provided by `crysflow mcp-stdio` (see main).
+# POST /api/v1/mcp/stdio — launch recipe for the stdio bridge. The secret
+# key is deliberately NOT returned: clients spawn this command in an
+# environment that already has CRYSFLOW_SECRET_KEY (same host/env), so
+# echoing it over HTTP would merge a key compromise with a full-decrypt
+# compromise.
 post "/api/v1/mcp/stdio" do |env|
   env.response.content_type = "application/json"
-  Crysflow::ApiKeys.authorize!(env, "*")
+  Crysflow::ApiKeys.authorize_admin!(env)
   {
     "command" => JSON::Any.new("crysflow"),
     "args"    => JSON::Any.new([JSON::Any.new("mcp-stdio")]),
     "env"     => JSON::Any.new({
       "CRYSFLOW_DATABASE_URL" => JSON::Any.new(Crysflow::Server.config.database_url),
-      "CRYSFLOW_SECRET_KEY"   => JSON::Any.new(Crysflow::Server.config.secret_key),
+      "CRYSFLOW_SECRET_KEY"   => JSON::Any.new("(from local environment)"),
     }),
-    "note" => JSON::Any.new("Spawn this command; it speaks MCP JSON-RPC over stdio (initialize/tools/list/tools/call)."),
+    "note" => JSON::Any.new("Spawn this command with CRYSFLOW_SECRET_KEY already set locally; it speaks MCP JSON-RPC over stdio (initialize/tools/list/tools/call)."),
   }.to_json
 end

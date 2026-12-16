@@ -229,22 +229,29 @@ export default function Canvas({ definitions }: CanvasProps) {
   const nodes = useMemo<Node[]>(() => ((flow?.data.nodes ?? []) as unknown) as Node[], [flow]);
   const edges = useMemo<Edge[]>(() => ((flow?.data.edges ?? []) as unknown) as Edge[], [flow]);
 
+  // Apply changes against the store's CURRENT document (getState), not the
+  // render snapshot: two change batches in one tick would otherwise drop
+  // the earlier mutation (review C8).
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
-      if (!flow || locked) return;
-      const next = applyNodeChanges(changes, nodes) as unknown as FlowNode[];
-      setFlow({ ...flow, data: { ...flow.data, nodes: next } });
+      const current = useEditorStore.getState().flow;
+      if (!current || useEditorStore.getState().flow?.locked) return;
+      const currentNodes = ((current.data.nodes ?? []) as unknown) as Node[];
+      const next = applyNodeChanges(changes, currentNodes) as unknown as FlowNode[];
+      setFlow({ ...current, data: { ...current.data, nodes: next } });
     },
-    [flow, nodes, setFlow, locked],
+    [setFlow],
   );
 
   const onEdgesChange = useCallback(
     (changes: EdgeChange[]) => {
-      if (!flow || locked) return;
-      const next = applyEdgeChanges(changes, edges) as unknown as FlowEdge[];
-      setFlow({ ...flow, data: { ...flow.data, edges: next } });
+      const current = useEditorStore.getState().flow;
+      if (!current || current.locked) return;
+      const currentEdges = ((current.data.edges ?? []) as unknown) as Edge[];
+      const next = applyEdgeChanges(changes, currentEdges) as unknown as FlowEdge[];
+      setFlow({ ...current, data: { ...current.data, edges: next } });
     },
-    [flow, edges, setFlow, locked],
+    [setFlow],
   );
 
   const onConnect = useCallback(
@@ -450,6 +457,12 @@ export default function Canvas({ definitions }: CanvasProps) {
 
   const nodeActions = (nodeId: string) => {
     if (!flow) return;
+    if (flow.locked) {
+      // Locked flows expose only non-mutating actions.
+      return [
+        { label: "Inspect output", run: () => void runNode(nodeId) },
+      ];
+    }
     const node = flow.data.nodes.find((n) => n.id === nodeId);
     if (!node) return;
     const patchNode = (patch: Partial<FlowNode["data"]["node"]>) =>

@@ -80,11 +80,20 @@ module Crysflow
 
     # Admin gate for key/variable management and other sensitive surfaces.
     # Only an unbound (global) key satisfies it; keys bound to a flow never
-    # grant administration. When no keys exist yet this is the bootstrap
-    # window — first key creation stays open, everything after is gated.
+    # grant administration. Bootstrap rule: when the environment is not
+    # test/development and no key exists yet, creation is refused —
+    # provision the first key out-of-band (CLI/env) or run with
+    # CRYSFLOW_ENV=development once. In test/dev the first key creation
+    # stays open so specs and local setups work.
     def self.authorize_admin!(env : HTTP::Server::Context) : Nil
       db = Server.database
-      return unless auth_required? || any_keys?(db)
+      if Server.config.env == "test"
+        return unless auth_required? || any_keys?(db)
+      elsif !any_keys?(db)
+        raise Crysflow::ForbiddenError.new(
+          "no API key provisioned yet: create the first key out-of-band " \
+          "(run with CRYSFLOW_ENV=development once, or seed via CLI) before using admin surfaces")
+      end
 
       if user = Crysflow::Auth.current_user(env)
         return if user.is_superuser

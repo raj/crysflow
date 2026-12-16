@@ -156,7 +156,9 @@ export function edgeId(source: string, sourceHandle: FlowEdgeData["sourceHandle"
 }
 
 export function shortId(): string {
-  return Math.random().toString(36).slice(2, 8);
+  // 10 chars of base36 (~62^10): node ids are globally unique enough that
+  // copy/drop collisions never reach the server's duplicate-id rejection.
+  return Math.random().toString(36).slice(2, 12);
 }
 
 export function emptyFlow(name: string): FlowDocument {

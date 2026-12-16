@@ -120,7 +120,8 @@
               "model_name",
               "api_key",
               "base_url",
-              "input_value"
+              "input_value",
+              "memory"
             ],
             "frozen": false,
             "icon": "BrainCircuit",
@@ -237,6 +238,16 @@
                 "input_types": [
                   "Message"
                 ]
+              },
+              "memory": {
+                "_input_type": "HandleInput",
+                "name": "memory",
+                "display_name": "Memory",
+                "type": "other",
+                "input_types": [
+                  "Memory"
+                ],
+                "value": ""
               }
             },
             "tool_mode": false
@@ -500,6 +511,34 @@
         "sourceHandle": "{œdataTypeœ:œOpenAICompatibleModelœ,œidœ:œOpenAICompatibleModel-a1œ,œnameœ:œmodel_responseœ,œoutput_typesœ:[œMessageœ]}",
         "target": "ChatOutput-a1",
         "targetHandle": "{œfieldNameœ:œinput_valueœ,œidœ:œChatOutput-a1œ,œinputTypesœ:[œMessageœ],œtypeœ:œotherœ}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "ChatMemory",
+            "id": "ChatMemory-a1",
+            "name": "memory",
+            "output_types": [
+              "Memory"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "memory",
+            "id": "OpenAICompatibleModel-a1",
+            "inputTypes": [
+              "Memory"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__ChatMemory-a1-OpenAICompatibleModel-a1",
+        "selected": false,
+        "source": "ChatMemory-a1",
+        "target": "OpenAICompatibleModel-a1",
+        "sourceHandle": "{œdataTypeœ:œChatMemoryœ,œidœ:œChatMemory-a1œ,œnameœ:œmemoryœ,œoutput_typesœ:[œMemoryœ]}",
+        "targetHandle": "{œfieldNameœ:œmemoryœ,œidœ:œOpenAICompatibleModel-a1œ,œinputTypesœ:[œMemoryœ],œtypeœ:œotherœ}"
       }
     ],
     "viewport": {

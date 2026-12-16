@@ -16,7 +16,11 @@ module Crysflow
 
     def self.run_flow(flow : Flow::Flow, body : JSON::Any) : Hash(String, JSON::Any)
       context = RunRoutes.build_context(flow, body)
-      result = Engine::Executor.execute(flow, Engine.default_registry, context) { |_| }
+      recorder = RunRecorder.new(Server.database, flow.id || flow.name,
+        context.run_id, context.session_id)
+      result = Engine::Executor.execute(flow, Engine.default_registry, context) do |event|
+        recorder.call(event)
+      end
       result.outputs
     end
   end
@@ -89,7 +93,7 @@ end
 post "/api/v1/mcp" do |env|
   env.response.content_type = "application/json"
   # MCP tool execution goes through the same key gate as run endpoints.
-  Crysflow::ApiKeys.authorize!(env, "*")
+  Crysflow::ApiKeys.authorize_admin!(env)
   request = Crysflow::RunRoutes.body_json(env)
   flows = Crysflow::FlowRoutes.repository.list
   response = Crysflow::McpServer.handle(request, flows, ->(flow : Crysflow::Flow::Flow, arguments : JSON::Any) {
