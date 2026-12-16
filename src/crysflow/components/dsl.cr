@@ -105,6 +105,14 @@ module Crysflow::Components
       Crysflow::Components::Registry.register(
         definition,
         -> { new.as(Crysflow::Engine::Component) })
+      begin
+        path = source_file
+        if File.exists?(path)
+          Crysflow::Components::Registry.register_source(definition.name, File.read(path))
+        end
+      rescue
+        nil
+      end
       nil
     end
   end
@@ -112,6 +120,8 @@ module Crysflow::Components
   module Registry
     # Explicit boot list: every built-in component class registers here.
     def self.boot! : Nil
+      Crysflow::Components::McpToolsComponent.register!
+      Crysflow::Components::WebhookInputComponent.register!
       Crysflow::Components::ChatMemoryComponent.register!
       Crysflow::Components::CalculatorComponent.register!
       Crysflow::Components::ApiRequestComponent.register!

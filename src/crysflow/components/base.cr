@@ -18,6 +18,12 @@ module Crysflow::Components
       raise "abstract: #{self.name} must define self.definition"
     end
 
+    # Real source file of the component class (compile-time __FILE__).
+    # Used by the code-view/fork endpoints; overridden per subclass macro.
+    def self.source_file : String
+      __FILE__
+    end
+
     def definition : JSON::Any
       JSON::Any.new(self.class.definition.to_flow_json)
     end
@@ -95,6 +101,19 @@ module Crysflow::Components
 
     def self.register_factory_only(type : String, factory : Proc(Engine::Component)) : Nil
       @@factories[type] = factory
+      nil
+    end
+
+    @@sources = {} of String => String
+
+    # Real Crystal source of a built-in component class, when the class
+    # recorded its __FILE__ via `source_file` (see Base).
+    def self.source_for(type : String) : String
+      @@sources[type]? || ""
+    end
+
+    def self.register_source(type : String, source : String) : Nil
+      @@sources[type] = source
       nil
     end
 

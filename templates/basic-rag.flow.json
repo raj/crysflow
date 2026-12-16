@@ -1,0 +1,899 @@
+{
+  "name": "Basic RAG",
+  "description": "Chat input -> recursive splitter -> embeddings -> vector store -> retriever -> chat output.",
+  "id": "55079cf7-8d73-4c72-b9d2-8bb891a870d7",
+  "tags": [],
+  "icon": null,
+  "icon_bg_color": null,
+  "endpoint_name": null,
+  "folder_id": null,
+  "is_component": false,
+  "locked": false,
+  "mcp_enabled": false,
+  "webhook": false,
+  "a2a_enabled": false,
+  "flow_type": "workflow",
+  "crysflow_version": "1.0",
+  "data": {
+    "nodes": [
+      {
+        "data": {
+          "id": "ChatInput-a1",
+          "node": {
+            "base_classes": [
+              "Message"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Get chat inputs from the Playground.",
+            "display_name": "Chat Input",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "input_value"
+            ],
+            "frozen": false,
+            "icon": "MessagesSquare",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "Crysflow::Engine::ChatInputComponent",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Output Message",
+                "group_outputs": false,
+                "method": "__output_message",
+                "name": "message",
+                "selected": "Message",
+                "tool_mode": false,
+                "types": [
+                  "Message"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "input_value": {
+                "_input_type": "MessageTextInput",
+                "advanced": false,
+                "display_name": "Text",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "input_value",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "",
+                "input_types": [
+                  "Message"
+                ]
+              }
+            },
+            "tool_mode": false
+          },
+          "showNode": true,
+          "type": "ChatInput"
+        },
+        "id": "ChatInput-a1",
+        "measured": {
+          "height": 200,
+          "width": 320
+        },
+        "position": {
+          "x": 80,
+          "y": 300
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "RecursiveTextSplitter-a1",
+          "node": {
+            "base_classes": [
+              "Data"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Recursively split text with a separator hierarchy.",
+            "display_name": "Recursive Text Splitter",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "chunk_size",
+              "chunk_overlap",
+              "input_value"
+            ],
+            "frozen": false,
+            "icon": "Scissors",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "Crysflow::Components::RecursiveTextSplitterComponent",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Chunks",
+                "group_outputs": false,
+                "method": "__output_chunks",
+                "name": "chunks",
+                "selected": "Data",
+                "tool_mode": false,
+                "types": [
+                  "Data"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "chunk_size": {
+                "_input_type": "IntInput",
+                "advanced": false,
+                "display_name": "Chunk Size",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "chunk_size",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "int",
+                "value": 1000
+              },
+              "chunk_overlap": {
+                "_input_type": "IntInput",
+                "advanced": false,
+                "display_name": "Chunk Overlap",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "chunk_overlap",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "int",
+                "value": 200
+              },
+              "input_value": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Input",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "input_value",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "value": "",
+                "input_types": [
+                  "Message",
+                  "Data"
+                ]
+              }
+            },
+            "tool_mode": false
+          },
+          "showNode": true,
+          "type": "RecursiveTextSplitter"
+        },
+        "id": "RecursiveTextSplitter-a1",
+        "measured": {
+          "height": 180,
+          "width": 300
+        },
+        "position": {
+          "x": 420,
+          "y": 120
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "Embeddings-a1",
+          "node": {
+            "base_classes": [
+              "Embeddings"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Embed texts with an OpenAI-compatible embeddings endpoint.",
+            "display_name": "Embeddings",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "model_name",
+              "api_key",
+              "base_url",
+              "input_value"
+            ],
+            "frozen": false,
+            "icon": "Waypoints",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "Crysflow::Components::EmbeddingsComponent",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Embeddings",
+                "group_outputs": false,
+                "method": "__output_embeddings",
+                "name": "embeddings",
+                "selected": "Embeddings",
+                "tool_mode": false,
+                "types": [
+                  "Embeddings"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "model_name": {
+                "_input_type": "StrInput",
+                "advanced": false,
+                "display_name": "Model Name",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "model_name",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "text-embedding-3-small"
+              },
+              "api_key": {
+                "_input_type": "SecretInput",
+                "advanced": false,
+                "display_name": "API Key",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "api_key",
+                "password": true,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "secret",
+                "value": null,
+                "global_variable": "OPENAI_API_KEY"
+              },
+              "base_url": {
+                "_input_type": "StrInput",
+                "advanced": false,
+                "display_name": "Base URL",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "base_url",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "https://api.openai.com/v1"
+              },
+              "input_value": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Input",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "input_value",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "value": "",
+                "input_types": [
+                  "Data"
+                ]
+              }
+            },
+            "tool_mode": false
+          },
+          "showNode": true,
+          "type": "Embeddings"
+        },
+        "id": "Embeddings-a1",
+        "measured": {
+          "height": 200,
+          "width": 300
+        },
+        "position": {
+          "x": 420,
+          "y": 320
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "InMemoryVectorStore-a1",
+          "node": {
+            "base_classes": [
+              "Data"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Index documents in an in-memory vector store.",
+            "display_name": "In-Memory Vector Store",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "collection",
+              "embeddings",
+              "documents"
+            ],
+            "frozen": false,
+            "icon": "Database",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "Crysflow::Components::VectorStoreComponent",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Vector Store",
+                "group_outputs": false,
+                "method": "__output_vector_store",
+                "name": "vector_store",
+                "selected": "Data",
+                "tool_mode": false,
+                "types": [
+                  "Data"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "collection": {
+                "_input_type": "StrInput",
+                "advanced": false,
+                "display_name": "Collection",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "collection",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "docs"
+              },
+              "embeddings": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Embeddings",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "embeddings",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "value": "",
+                "input_types": [
+                  "Embeddings"
+                ]
+              },
+              "documents": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Documents",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "documents",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "value": "",
+                "input_types": [
+                  "Data"
+                ]
+              }
+            },
+            "tool_mode": false
+          },
+          "showNode": true,
+          "type": "InMemoryVectorStore"
+        },
+        "id": "InMemoryVectorStore-a1",
+        "measured": {
+          "height": 220,
+          "width": 320
+        },
+        "position": {
+          "x": 800,
+          "y": 220
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "Retriever-a1",
+          "node": {
+            "base_classes": [
+              "Data"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Retrieve the k most similar documents.",
+            "display_name": "Retriever",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "collection",
+              "k",
+              "vector_store",
+              "query"
+            ],
+            "frozen": false,
+            "icon": "Search",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "Crysflow::Components::RetrieverComponent",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Documents",
+                "group_outputs": false,
+                "method": "__output_documents",
+                "name": "documents",
+                "selected": "Data",
+                "tool_mode": false,
+                "types": [
+                  "Data"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "collection": {
+                "_input_type": "StrInput",
+                "advanced": false,
+                "display_name": "Collection",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "collection",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "docs"
+              },
+              "k": {
+                "_input_type": "IntInput",
+                "advanced": false,
+                "display_name": "k",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "k",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "int",
+                "value": 4
+              },
+              "vector_store": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Vector Store",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "vector_store",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "value": "",
+                "input_types": [
+                  "Data"
+                ]
+              },
+              "query": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Query",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "query",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "value": "",
+                "input_types": [
+                  "Message"
+                ]
+              }
+            },
+            "tool_mode": false
+          },
+          "showNode": true,
+          "type": "Retriever"
+        },
+        "id": "Retriever-a1",
+        "measured": {
+          "height": 200,
+          "width": 300
+        },
+        "position": {
+          "x": 800,
+          "y": 500
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "ChatOutput-a1",
+          "node": {
+            "base_classes": [
+              "Message"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Display a chat message in the Playground.",
+            "display_name": "Chat Output",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "input_value"
+            ],
+            "frozen": false,
+            "icon": "MessagesSquare",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "Crysflow::Engine::ChatOutputComponent",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Output Message",
+                "group_outputs": false,
+                "method": "__output_message",
+                "name": "message",
+                "selected": "Message",
+                "tool_mode": false,
+                "types": [
+                  "Message"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "input_value": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Inputs",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "input_value",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "value": "",
+                "input_types": [
+                  "Message",
+                  "Data",
+                  "JSON"
+                ]
+              }
+            },
+            "tool_mode": false
+          },
+          "showNode": true,
+          "type": "ChatOutput"
+        },
+        "id": "ChatOutput-a1",
+        "measured": {
+          "height": 200,
+          "width": 320
+        },
+        "position": {
+          "x": 1180,
+          "y": 300
+        },
+        "selected": false,
+        "type": "genericNode"
+      }
+    ],
+    "edges": [
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "ChatInput",
+            "id": "ChatInput-a1",
+            "name": "message",
+            "output_types": [
+              "Message"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "input_value",
+            "id": "RecursiveTextSplitter-a1",
+            "inputTypes": [
+              "Message",
+              "Data"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__ChatInput-a1{œdataTypeœ:œChatInputœ,œidœ:œChatInput-a1œ,œnameœ:œmessageœ,œoutput_typesœ:[œMessageœ]}-RecursiveTextSplitter-a1{œfieldNameœ:œinput_valueœ,œidœ:œRecursiveTextSplitter-a1œ,œinputTypesœ:[œMessageœ,œDataœ],œtypeœ:œotherœ}",
+        "selected": false,
+        "source": "ChatInput-a1",
+        "sourceHandle": "{œdataTypeœ:œChatInputœ,œidœ:œChatInput-a1œ,œnameœ:œmessageœ,œoutput_typesœ:[œMessageœ]}",
+        "target": "RecursiveTextSplitter-a1",
+        "targetHandle": "{œfieldNameœ:œinput_valueœ,œidœ:œRecursiveTextSplitter-a1œ,œinputTypesœ:[œMessageœ,œDataœ],œtypeœ:œotherœ}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "RecursiveTextSplitter",
+            "id": "RecursiveTextSplitter-a1",
+            "name": "chunks",
+            "output_types": [
+              "Data"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "documents",
+            "id": "InMemoryVectorStore-a1",
+            "inputTypes": [
+              "Data"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__RecursiveTextSplitter-a1{œdataTypeœ:œRecursiveTextSplitterœ,œidœ:œRecursiveTextSplitter-a1œ,œnameœ:œchunksœ,œoutput_typesœ:[œDataœ]}-InMemoryVectorStore-a1{œfieldNameœ:œdocumentsœ,œidœ:œInMemoryVectorStore-a1œ,œinputTypesœ:[œDataœ],œtypeœ:œotherœ}",
+        "selected": false,
+        "source": "RecursiveTextSplitter-a1",
+        "sourceHandle": "{œdataTypeœ:œRecursiveTextSplitterœ,œidœ:œRecursiveTextSplitter-a1œ,œnameœ:œchunksœ,œoutput_typesœ:[œDataœ]}",
+        "target": "InMemoryVectorStore-a1",
+        "targetHandle": "{œfieldNameœ:œdocumentsœ,œidœ:œInMemoryVectorStore-a1œ,œinputTypesœ:[œDataœ],œtypeœ:œotherœ}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "Embeddings",
+            "id": "Embeddings-a1",
+            "name": "embeddings",
+            "output_types": [
+              "Embeddings"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "embeddings",
+            "id": "InMemoryVectorStore-a1",
+            "inputTypes": [
+              "Embeddings"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__Embeddings-a1{œdataTypeœ:œEmbeddingsœ,œidœ:œEmbeddings-a1œ,œnameœ:œembeddingsœ,œoutput_typesœ:[œEmbeddingsœ]}-InMemoryVectorStore-a1{œfieldNameœ:œembeddingsœ,œidœ:œInMemoryVectorStore-a1œ,œinputTypesœ:[œEmbeddingsœ],œtypeœ:œotherœ}",
+        "selected": false,
+        "source": "Embeddings-a1",
+        "sourceHandle": "{œdataTypeœ:œEmbeddingsœ,œidœ:œEmbeddings-a1œ,œnameœ:œembeddingsœ,œoutput_typesœ:[œEmbeddingsœ]}",
+        "target": "InMemoryVectorStore-a1",
+        "targetHandle": "{œfieldNameœ:œembeddingsœ,œidœ:œInMemoryVectorStore-a1œ,œinputTypesœ:[œEmbeddingsœ],œtypeœ:œotherœ}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "InMemoryVectorStore",
+            "id": "InMemoryVectorStore-a1",
+            "name": "vector_store",
+            "output_types": [
+              "Data"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "vector_store",
+            "id": "Retriever-a1",
+            "inputTypes": [
+              "Data"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__InMemoryVectorStore-a1{œdataTypeœ:œInMemoryVectorStoreœ,œidœ:œInMemoryVectorStore-a1œ,œnameœ:œvector_storeœ,œoutput_typesœ:[œDataœ]}-Retriever-a1{œfieldNameœ:œvector_storeœ,œidœ:œRetriever-a1œ,œinputTypesœ:[œDataœ],œtypeœ:œotherœ}",
+        "selected": false,
+        "source": "InMemoryVectorStore-a1",
+        "sourceHandle": "{œdataTypeœ:œInMemoryVectorStoreœ,œidœ:œInMemoryVectorStore-a1œ,œnameœ:œvector_storeœ,œoutput_typesœ:[œDataœ]}",
+        "target": "Retriever-a1",
+        "targetHandle": "{œfieldNameœ:œvector_storeœ,œidœ:œRetriever-a1œ,œinputTypesœ:[œDataœ],œtypeœ:œotherœ}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "ChatInput",
+            "id": "ChatInput-a1",
+            "name": "message",
+            "output_types": [
+              "Message"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "query",
+            "id": "Retriever-a1",
+            "inputTypes": [
+              "Message"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__ChatInput-a1{œdataTypeœ:œChatInputœ,œidœ:œChatInput-a1œ,œnameœ:œmessageœ,œoutput_typesœ:[œMessageœ]}-Retriever-a1{œfieldNameœ:œqueryœ,œidœ:œRetriever-a1œ,œinputTypesœ:[œMessageœ],œtypeœ:œotherœ}",
+        "selected": false,
+        "source": "ChatInput-a1",
+        "sourceHandle": "{œdataTypeœ:œChatInputœ,œidœ:œChatInput-a1œ,œnameœ:œmessageœ,œoutput_typesœ:[œMessageœ]}",
+        "target": "Retriever-a1",
+        "targetHandle": "{œfieldNameœ:œqueryœ,œidœ:œRetriever-a1œ,œinputTypesœ:[œMessageœ],œtypeœ:œotherœ}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "Retriever",
+            "id": "Retriever-a1",
+            "name": "documents",
+            "output_types": [
+              "Data"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "input_value",
+            "id": "ChatOutput-a1",
+            "inputTypes": [
+              "Message",
+              "Data",
+              "JSON"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__Retriever-a1{œdataTypeœ:œRetrieverœ,œidœ:œRetriever-a1œ,œnameœ:œdocumentsœ,œoutput_typesœ:[œDataœ]}-ChatOutput-a1{œfieldNameœ:œinput_valueœ,œidœ:œChatOutput-a1œ,œinputTypesœ:[œMessageœ,œDataœ,œJSONœ],œtypeœ:œotherœ}",
+        "selected": false,
+        "source": "Retriever-a1",
+        "sourceHandle": "{œdataTypeœ:œRetrieverœ,œidœ:œRetriever-a1œ,œnameœ:œdocumentsœ,œoutput_typesœ:[œDataœ]}",
+        "target": "ChatOutput-a1",
+        "targetHandle": "{œfieldNameœ:œinput_valueœ,œidœ:œChatOutput-a1œ,œinputTypesœ:[œMessageœ,œDataœ,œJSONœ],œtypeœ:œotherœ}"
+      }
+    ],
+    "viewport": {
+      "x": -20.0,
+      "y": -60.0,
+      "zoom": 0.9
+    }
+  }
+}

@@ -29,7 +29,7 @@ get "/api/v1/components/:type/source" do |env|
   type = env.params.url["type"]
   definition = Crysflow::Components::Registry.get(type) ||
                (raise Crysflow::NotFoundError.new("component #{type.inspect} not found"))
-  source = definition.module_path.empty? ? "" : File.read(definition.module_path) rescue ""
+  source = Crysflow::Components::Registry.source_for(type)
   {"type" => JSON::Any.new(type), "source" => JSON::Any.new(source),
    "runtime" => JSON::Any.new(definition.runtime)}.to_json
 end
@@ -41,7 +41,7 @@ post "/api/v1/components/:type/fork" do |env|
   type = env.params.url["type"]
   definition = Crysflow::Components::Registry.get(type) ||
                (raise Crysflow::NotFoundError.new("component #{type.inspect} not found"))
-  source = definition.module_path.empty? ? "" : (File.read(definition.module_path) rescue "")
+  source = Crysflow::Components::Registry.source_for(type)
   env.response.status_code = 201
   {"type" => JSON::Any.new(type), "source" => JSON::Any.new(source)}.to_json
 end
