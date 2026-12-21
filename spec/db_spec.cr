@@ -10,6 +10,16 @@ describe Crysflow::DB do
     Crysflow::DB.bool_type(Crysflow::Config::Store::Sqlite).should eq("INTEGER")
     Crysflow::DB.ts_type(Crysflow::Config::Store::Postgres).should eq("TIMESTAMPTZ")
     Crysflow::DB.ts_type(Crysflow::Config::Store::Sqlite).should eq("TEXT")
+
+    # crystal-pg has no `?` placeholders: statements built for PostgreSQL get
+    # them rewritten to `$n` (string/identifier literals are left alone).
+    Crysflow::DB.postgres_placeholders("INSERT INTO t (a, b) VALUES (?, ?)")
+      .should eq("INSERT INTO t (a, b) VALUES ($1, $2)")
+    Crysflow::DB.postgres_placeholders("SELECT * FROM t WHERE name = 'a?b' AND id = ? AND x = ?")
+      .should eq("SELECT * FROM t WHERE name = 'a?b' AND id = $1 AND x = $2")
+    Crysflow::DB.postgres_placeholders(%q{SELECT "we?rd", 'it''s ?' FROM t WHERE id = ?})
+      .should eq(%q{SELECT "we?rd", 'it''s ?' FROM t WHERE id = $1})
+    Crysflow::DB.postgres_placeholders("SELECT * FROM t WHERE id = $1").should eq("SELECT * FROM t WHERE id = $1")
   end
 
   it "migrates SQLite (in-memory) idempotently and creates every table" do

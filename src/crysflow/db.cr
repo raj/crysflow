@@ -7,6 +7,45 @@ module Crysflow
   # generated per dialect (SQLite by default, PostgreSQL in Docker).
   # This step creates tables only — repositories land with their features.
   module DB
+    # Rewrites `?` placeholders to PostgreSQL's `$n` form, skipping string
+    # and quoted-identifier literals. The code base writes dialect-neutral
+    # SQL with `?` (SQLite's native form); crystal-pg sends the command
+    # verbatim, where a bare `?` is a syntax error. Placeholders already in
+    # `$n` form are left alone.
+    def self.postgres_placeholders(sql : String) : String
+      return sql unless sql.includes?('?')
+
+      out = IO::Memory.new(sql.bytesize + 8)
+      bytes = sql.to_slice
+      quote = '\0'
+      index = 0
+      i = 0
+      while i < bytes.size
+        char = bytes[i].chr
+        if quote != '\0'
+          out.write_byte bytes[i]
+          if char == quote
+            if i + 1 < bytes.size && bytes[i + 1].chr == quote # doubled: escaped
+              out.write_byte bytes[i + 1]
+              i += 1
+            else
+              quote = '\0'
+            end
+          end
+        elsif char == '\'' || char == '"'
+          quote = char
+          out.write_byte bytes[i]
+        elsif char == '?'
+          index += 1
+          out << '$' << index
+        else
+          out.write_byte bytes[i]
+        end
+        i += 1
+      end
+      out.to_s
+    end
+
     def self.connect(config : Config) : ::DB::Database
       connect(config.store, config.database_url)
     end
@@ -214,5 +253,14 @@ module Crysflow
         end
       end
     end
+  end
+end
+
+# crystal-pg sends the command verbatim (no `?` → `$n` conversion): rewrite
+# the placeholders when a PostgreSQL statement is built, so the dialect-neutral
+# SQL written across the code base runs on both stores.
+class PG::Statement
+  def initialize(connection, command : String)
+    super(connection, Crysflow::DB.postgres_placeholders(command))
   end
 end
