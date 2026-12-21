@@ -20,7 +20,7 @@ import { useEditorStore } from "../store/editorStore";
 import type { ComponentDefinition } from "../api/client";
 import { api } from "../api/client";
 import type { FlowDocument, FlowNode, FlowEdge, FlowTemplateField } from "../api/flowTypes";
-import { edgeId, portColor, shortId } from "../api/flowTypes";
+import { decodeHandle, edgeId, portColor, shortId } from "../api/flowTypes";
 
 interface CanvasProps {
   definitions: ComponentDefinition[];
@@ -227,7 +227,22 @@ export default function Canvas({ definitions }: CanvasProps) {
   );
 
   const nodes = useMemo<Node[]>(() => ((flow?.data.nodes ?? []) as unknown) as Node[], [flow]);
-  const edges = useMemo<Edge[]>(() => ((flow?.data.edges ?? []) as unknown) as Edge[], [flow]);
+  // React Flow matches an edge's sourceHandle/targetHandle against the plain
+  // port ids rendered inside the nodes (output name / field name). The stored
+  // document keeps the Langflow-style œ-encoded handle JSON, so resolve the
+  // plain ids here — prefer the structured `data` handles, fall back to
+  // decoding the encoded strings (imported flows, older documents).
+  const edges = useMemo<Edge[]>(
+    () =>
+      (flow?.data.edges ?? []).map((edge) => {
+        const sourceHandle =
+          edge.data?.sourceHandle?.name ?? String(decodeHandle(edge.sourceHandle)?.name ?? "");
+        const targetHandle =
+          edge.data?.targetHandle?.fieldName ?? String(decodeHandle(edge.targetHandle)?.fieldName ?? "");
+        return { ...edge, sourceHandle, targetHandle } as unknown as Edge;
+      }),
+    [flow],
+  );
 
   // Apply changes against the store's CURRENT document (getState), not the
   // render snapshot: two change batches in one tick would otherwise drop

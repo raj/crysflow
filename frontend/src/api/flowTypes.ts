@@ -150,6 +150,17 @@ export function encodeHandle(handle: unknown): string {
   return JSON.stringify(handle).replaceAll('"', "œ");
 }
 
+// Inverse of encodeHandle: œ -> " then JSON.parse (null on failure). Used to
+// recover the plain port ids when rendering loaded edges on the canvas.
+export function decodeHandle(encoded: string | undefined | null): Record<string, unknown> | null {
+  if (!encoded) return null;
+  try {
+    return JSON.parse(encoded.replaceAll("œ", '"')) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 export function edgeId(source: string, sourceHandle: FlowEdgeData["sourceHandle"],
                        target: string, targetHandle: FlowEdgeData["targetHandle"]): string {
   return `xy-edge__${source}${encodeHandle(sourceHandle)}-${target}${encodeHandle(targetHandle)}`;

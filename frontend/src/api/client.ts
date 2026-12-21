@@ -27,9 +27,18 @@ function parseBody(text: string): unknown {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  // Attach the session API key on every call: several surfaces (flow save,
+  // variables, key management) are admin-gated and accept `x-api-key`. The
+  // key lives in sessionStorage (see editorStore) — read directly here to
+  // avoid a client<->store import cycle.
+  const apiKey = sessionStorage.getItem("crysflow.api_key") ?? "";
+  const headers: Record<string, string> = {
+    ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+    ...(apiKey ? { "x-api-key": apiKey } : {}),
+  };
   const res = await fetch(path, {
     method,
-    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+    headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
