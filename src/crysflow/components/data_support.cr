@@ -102,32 +102,25 @@ module Crysflow::Components
     def self.private_host?(host : String) : Bool
       return true if host == "localhost" || host.ends_with?(".local") || host.ends_with?(".internal")
 
-      if ip = Socket::IPAddress.parse(host)
-        return private_ip?(ip)
+      # IP literals are checked directly; domain names raise from
+      # `IPAddress.parse` (it routes through URI.parse) and are resolved by
+      # the Addrinfo check in `guarded_url` instead.
+      begin
+        if ip = Socket::IPAddress.parse(host)
+          return private_ip?(ip)
+        end
+      rescue Socket::Error
+        return false
       end
       false
     end
 
     def self.private_ip?(ip : Socket::IPAddress) : Bool
-      octets = ip.address.to_slice
-      return true if octets.size != 4 && octets.size != 16
-
-      if octets.size == 4
-        a = octets[0]
-        b = octets[1]
-        return true if a == 10
-        return true if a == 127
-        return true if a == 172 && (16..31).includes?(b)
-        return true if a == 192 && b == 168
-        return true if a == 169 && b == 254
-        return true if a == 0
-        false
-      else
-        # IPv6: loopback ::1, unique-local fc00::/7, link-local fe80::/10
-        return true if octets[0] == 0xfe && (octets[1] & 0xc0) == 0x80
-        return true if (octets[0] & 0xfe) == 0xfc
-        octets == Bytes[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
-      end
+      # NOTE: `IPAddress#address` is the printable form ("104.20.23.154"), so
+      # slicing it never yields 4 or 16 octets — every public host was
+      # wrongly rejected. Use the stdlib predicates, which inspect the binary
+      # sockaddr and are family-aware.
+      ip.private? || ip.loopback? || ip.link_local? || ip.unspecified?
     end
 
     def self.http_get(url : String, headers : Hash(String, String) = {} of String => String) : String

@@ -245,14 +245,24 @@ module Crysflow::Components
         icon: "Globe", category: "Data",
         base_classes: ["Data"],
         params: [
-          DSL.handle("input_value", ["Message"], required: true, display_name: "URL"),
+          DSL.param("urls", widget: "MultilineInput", type: "str",
+            default: JSON::Any.new(""),
+            info: "One URL per line (or a single URL). Alternatively, connect a URL on the URL port."),
+          DSL.handle("input_value", ["Message"], display_name: "URL"),
         ],
         outputs: [DSL.output("data", "__output_data", ["Data"])],
         module_path: "Crysflow::Components::UrlLoaderComponent")
     end
 
     def __output_data(inputs : Crysflow::Engine::Inputs, sink : Proc(JSON::Any, Nil)) : Crysflow::Engine::PortValue
-      urls = DataSupport.texts_from(inputs, "input_value")
+      # Field URLs first (one per line), then any URLs arriving on the port.
+      urls = inputs.field_str("urls", "").split("\n").map(&.strip).reject(&.empty?)
+      urls += DataSupport.texts_from(inputs, "input_value").reject { |u| u.strip.empty? }
+      if urls.empty?
+        raise Crysflow::UpstreamError.new(
+          "URL Loader needs at least one URL: fill the 'urls' field or connect a URL on the URL port",
+          {"component" => JSON::Any.new("URLLoader")})
+      end
       docs = urls.map do |url|
         html = DataSupport.http_get(url)
         text = html.gsub(/<script.*?<\/script>/m, "").gsub(/<style.*?<\/style>/m, "")
