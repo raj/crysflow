@@ -1,0 +1,844 @@
+{
+  "name": "LCEL Chain (Prompt | Model | Parser)",
+  "description": "Typed LCEL composition from langchain.cr (examples/03_lcel_chain.cr): Chat Input feeds the {expression} variable of a Prompt Template, rendered and sent to an OpenAI-compatible model (OpenRouter, free model — see examples/09_openrouter_free.cr), then parsed back to plain text by a String Output Parser. Set the OPENROUTER_API_KEY global variable to run it.",
+  "id": "63008fff-7599-5715-9fec-5f6ab8c4024e",
+  "tags": [
+    "chain",
+    "lcel",
+    "openrouter"
+  ],
+  "icon": null,
+  "icon_bg_color": null,
+  "endpoint_name": null,
+  "folder_id": null,
+  "is_component": false,
+  "locked": false,
+  "mcp_enabled": false,
+  "webhook": false,
+  "a2a_enabled": false,
+  "flow_type": "workflow",
+  "crysflow_version": "1.0",
+  "data": {
+    "nodes": [
+      {
+        "data": {
+          "id": "ChatInput-lcel1",
+          "node": {
+            "base_classes": [
+              "Message"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Get chat inputs from the Playground.",
+            "display_name": "Chat Input",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "input_value",
+              "sender",
+              "sender_name",
+              "should_store_message"
+            ],
+            "frozen": false,
+            "icon": "MessagesSquare",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "CrysFlow::Components::IO::ChatInput",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "pinned": false,
+            "tool_mode": false,
+            "template": {
+              "_type": "Component",
+              "input_value": {
+                "_input_type": "MessageTextInput",
+                "advanced": false,
+                "display_name": "Text",
+                "dynamic": false,
+                "info": "Message to be passed as input.",
+                "list": false,
+                "name": "input_value",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "input_types": [
+                  "Message"
+                ],
+                "multiline": true
+              },
+              "sender": {
+                "_input_type": "DropdownInput",
+                "advanced": true,
+                "display_name": "Sender Type",
+                "dynamic": false,
+                "info": "Type of sender.",
+                "list": false,
+                "name": "sender",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "User",
+                "options": [
+                  "User",
+                  "Machine"
+                ]
+              },
+              "sender_name": {
+                "_input_type": "MessageTextInput",
+                "advanced": true,
+                "display_name": "Sender Name",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "sender_name",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "User"
+              },
+              "should_store_message": {
+                "_input_type": "BoolInput",
+                "advanced": true,
+                "display_name": "Store Messages",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "should_store_message",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "bool",
+                "value": true
+              }
+            },
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Output Message",
+                "group_outputs": false,
+                "method": "__output_message",
+                "name": "message",
+                "selected": "Message",
+                "tool_mode": false,
+                "types": [
+                  "Message"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "name": "ChatInput"
+          },
+          "showNode": true,
+          "type": "ChatInput"
+        },
+        "id": "ChatInput-lcel1",
+        "measured": {
+          "height": 180,
+          "width": 320
+        },
+        "position": {
+          "x": 40,
+          "y": 240
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "PromptTemplate-lcel1",
+          "node": {
+            "base_classes": [
+              "Message"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Render a prompt template with {variables}; each variable is an input port.",
+            "display_name": "Prompt Template",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "template",
+              "expression",
+              "system_message"
+            ],
+            "frozen": false,
+            "icon": "Braces",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "CrysFlow::Components::PromptTemplateComponent",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "pinned": false,
+            "tool_mode": false,
+            "template": {
+              "_type": "Component",
+              "template": {
+                "_input_type": "PromptInput",
+                "advanced": false,
+                "display_name": "Template",
+                "dynamic": false,
+                "info": "Use {variable} placeholders; each becomes an input port.",
+                "list": false,
+                "name": "template",
+                "password": false,
+                "placeholder": "",
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "prompt",
+                "value": "Translate the following expression into Spanish, Italian and Japanese:\n\n{expression}",
+                "multiline": true
+              },
+              "expression": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Expression",
+                "dynamic": false,
+                "info": "Text substituted into {expression}.",
+                "list": false,
+                "name": "expression",
+                "password": false,
+                "placeholder": "",
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "input_types": [
+                  "Message"
+                ]
+              },
+              "system_message": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "System Message",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "system_message",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "input_types": [
+                  "Message"
+                ]
+              }
+            },
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Prompt",
+                "group_outputs": false,
+                "method": "__output_prompt",
+                "name": "prompt",
+                "selected": "Message",
+                "tool_mode": false,
+                "types": [
+                  "Message"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "name": "PromptTemplate"
+          },
+          "showNode": true,
+          "type": "PromptTemplate"
+        },
+        "id": "PromptTemplate-lcel1",
+        "measured": {
+          "height": 200,
+          "width": 320
+        },
+        "position": {
+          "x": 380,
+          "y": 240
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "OpenAICompatibleModel-lcel1",
+          "node": {
+            "base_classes": [
+              "LanguageModel",
+              "Message"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Chat model served by any OpenAI-compatible endpoint (OpenAI, OpenRouter, DeepSeek, Groq, vLLM...).",
+            "display_name": "OpenAI Compatible Model",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "model_name",
+              "api_key",
+              "base_url",
+              "temperature",
+              "input_value"
+            ],
+            "frozen": false,
+            "icon": "BrainCircuit",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "CrysFlow::Components::Models::OpenAICompatibleModel",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "pinned": false,
+            "tool_mode": false,
+            "template": {
+              "_type": "Component",
+              "model_name": {
+                "_input_type": "DropdownInput",
+                "advanced": false,
+                "display_name": "Model Name",
+                "dynamic": false,
+                "info": "Model slug (provider/model on OpenRouter-style endpoints).",
+                "list": false,
+                "name": "model_name",
+                "password": false,
+                "placeholder": "",
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "nvidia/nemotron-3.5-super-vl:free",
+                "options": [
+                  "nvidia/nemotron-3.5-super-vl:free",
+                  "~z-ai/glm-latest:free",
+                  "recursive/flint-v1.1:free",
+                  "openai/gpt-4o-mini",
+                  "anthropic/claude-sonnet-4.5"
+                ]
+              },
+              "api_key": {
+                "_input_type": "SecretInput",
+                "advanced": false,
+                "display_name": "API Key",
+                "dynamic": false,
+                "info": "Supplied by a global variable; the literal key is never exported.",
+                "list": false,
+                "name": "api_key",
+                "password": true,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "secret",
+                "global_variable": "OPENROUTER_API_KEY"
+              },
+              "base_url": {
+                "_input_type": "StrInput",
+                "advanced": true,
+                "display_name": "Base URL",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "base_url",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "https://openrouter.ai/api/v1"
+              },
+              "temperature": {
+                "_input_type": "FloatInput",
+                "advanced": true,
+                "display_name": "Temperature",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "temperature",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "float",
+                "value": 0.7
+              },
+              "input_value": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Input",
+                "dynamic": false,
+                "info": "Prompt/message to send when used standalone.",
+                "list": false,
+                "name": "input_value",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "input_types": [
+                  "Message"
+                ]
+              }
+            },
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Language Model",
+                "group_outputs": true,
+                "method": "__output_language_model",
+                "name": "language_model",
+                "selected": "LanguageModel",
+                "tool_mode": false,
+                "types": [
+                  "LanguageModel"
+                ],
+                "value": "__UNDEFINED__"
+              },
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Model Response",
+                "group_outputs": true,
+                "method": "__output_model_response",
+                "name": "model_response",
+                "selected": "Message",
+                "tool_mode": false,
+                "types": [
+                  "Message"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ]
+          },
+          "showNode": true,
+          "type": "OpenAICompatibleModel"
+        },
+        "id": "OpenAICompatibleModel-lcel1",
+        "measured": {
+          "height": 240,
+          "width": 320
+        },
+        "position": {
+          "x": 740,
+          "y": 220
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "StringOutputParser-lcel1",
+          "node": {
+            "base_classes": [
+              "Message"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Convert a Message to plain text.",
+            "display_name": "String Output Parser",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "input_value"
+            ],
+            "frozen": false,
+            "icon": "LetterText",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "CrysFlow::Components::StringParserComponent",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "pinned": false,
+            "tool_mode": false,
+            "template": {
+              "_type": "Component",
+              "input_value": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Input",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "input_value",
+                "password": false,
+                "placeholder": "",
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "input_types": [
+                  "Message",
+                  "Data",
+                  "JSON"
+                ]
+              }
+            },
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Text",
+                "group_outputs": false,
+                "method": "__output_text",
+                "name": "text",
+                "selected": "Message",
+                "tool_mode": false,
+                "types": [
+                  "Message"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "name": "StringOutputParser"
+          },
+          "showNode": true,
+          "type": "StringOutputParser"
+        },
+        "id": "StringOutputParser-lcel1",
+        "measured": {
+          "height": 160,
+          "width": 320
+        },
+        "position": {
+          "x": 1100,
+          "y": 240
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "ChatOutput-lcel1",
+          "node": {
+            "base_classes": [
+              "Message"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Display a chat message in the Playground.",
+            "display_name": "Chat Output",
+            "documentation": "",
+            "edited": false,
+            "field_order": [
+              "input_value",
+              "should_store_message",
+              "sender",
+              "sender_name",
+              "session_id"
+            ],
+            "frozen": false,
+            "icon": "MessagesSquare",
+            "legacy": false,
+            "crysflow_version": "1.0",
+            "metadata": {
+              "code_hash": "",
+              "module": "CrysFlow::Components::IO::ChatOutput",
+              "runtime": "builtin"
+            },
+            "minimized": false,
+            "output_types": [],
+            "pinned": false,
+            "tool_mode": false,
+            "template": {
+              "_type": "Component",
+              "input_value": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "display_name": "Inputs",
+                "dynamic": false,
+                "info": "Message to be passed as output.",
+                "list": false,
+                "name": "input_value",
+                "password": false,
+                "placeholder": "",
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "other",
+                "input_types": [
+                  "Message",
+                  "Data",
+                  "JSON",
+                  "Table"
+                ]
+              },
+              "should_store_message": {
+                "_input_type": "BoolInput",
+                "advanced": true,
+                "display_name": "Store Messages",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "should_store_message",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "bool",
+                "value": true
+              },
+              "sender": {
+                "_input_type": "DropdownInput",
+                "advanced": true,
+                "display_name": "Sender Type",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "sender",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "AI",
+                "options": [
+                  "AI",
+                  "User"
+                ]
+              },
+              "sender_name": {
+                "_input_type": "MessageTextInput",
+                "advanced": true,
+                "display_name": "Sender Name",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "sender_name",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": "AI"
+              },
+              "session_id": {
+                "_input_type": "MessageTextInput",
+                "advanced": true,
+                "display_name": "Session ID",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "name": "session_id",
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "type": "str",
+                "value": ""
+              }
+            },
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Output Message",
+                "group_outputs": false,
+                "method": "__output_message",
+                "name": "message",
+                "selected": "Message",
+                "tool_mode": false,
+                "types": [
+                  "Message"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "name": "ChatOutput"
+          },
+          "showNode": true,
+          "type": "ChatOutput"
+        },
+        "id": "ChatOutput-lcel1",
+        "measured": {
+          "height": 200,
+          "width": 320
+        },
+        "position": {
+          "x": 1420,
+          "y": 240
+        },
+        "selected": false,
+        "type": "genericNode"
+      }
+    ],
+    "edges": [
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "ChatInput-lcel1",
+            "id": "ChatInput-lcel1",
+            "name": "message",
+            "output_types": [
+              "Message"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "expression",
+            "id": "PromptTemplate-lcel1",
+            "inputTypes": [
+              "Message"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__ChatInput-lcel1-message-expression",
+        "selected": false,
+        "source": "ChatInput-lcel1",
+        "sourceHandle": "{\"dataType\": \"ChatInput-lcel1\", \"id\": \"ChatInput-lcel1\", \"name\": \"message\", \"output_types\": [\"Message\"]}",
+        "target": "PromptTemplate-lcel1",
+        "targetHandle": "{\"fieldName\": \"expression\", \"id\": \"PromptTemplate-lcel1\", \"inputTypes\": [\"Message\"], \"type\": \"other\"}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "PromptTemplate-lcel1",
+            "id": "PromptTemplate-lcel1",
+            "name": "prompt",
+            "output_types": [
+              "Message"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "input_value",
+            "id": "OpenAICompatibleModel-lcel1",
+            "inputTypes": [
+              "Message"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__PromptTemplate-lcel1-prompt-input_value",
+        "selected": false,
+        "source": "PromptTemplate-lcel1",
+        "sourceHandle": "{\"dataType\": \"PromptTemplate-lcel1\", \"id\": \"PromptTemplate-lcel1\", \"name\": \"prompt\", \"output_types\": [\"Message\"]}",
+        "target": "OpenAICompatibleModel-lcel1",
+        "targetHandle": "{\"fieldName\": \"input_value\", \"id\": \"OpenAICompatibleModel-lcel1\", \"inputTypes\": [\"Message\"], \"type\": \"other\"}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "OpenAICompatibleModel",
+            "id": "OpenAICompatibleModel-lcel1",
+            "name": "model_response",
+            "output_types": [
+              "Message"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "input_value",
+            "id": "StringOutputParser-lcel1",
+            "inputTypes": [
+              "Message"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__OpenAIModel-lcel1-model_response-input_value",
+        "selected": false,
+        "source": "OpenAICompatibleModel-lcel1",
+        "sourceHandle": "{\"dataType\": \"OpenAICompatibleModel\", \"id\": \"OpenAICompatibleModel-lcel1\", \"name\": \"model_response\", \"output_types\": [\"Message\"]}",
+        "target": "StringOutputParser-lcel1",
+        "targetHandle": "{\"fieldName\": \"input_value\", \"id\": \"StringOutputParser-lcel1\", \"inputTypes\": [\"Message\"], \"type\": \"other\"}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "StringOutputParser-lcel1",
+            "id": "StringOutputParser-lcel1",
+            "name": "text",
+            "output_types": [
+              "Message"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "input_value",
+            "id": "ChatOutput-lcel1",
+            "inputTypes": [
+              "Message",
+              "Data",
+              "JSON",
+              "Table"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "xy-edge__StringOutputParser-lcel1-text-input_value",
+        "selected": false,
+        "source": "StringOutputParser-lcel1",
+        "sourceHandle": "{\"dataType\": \"StringOutputParser-lcel1\", \"id\": \"StringOutputParser-lcel1\", \"name\": \"text\", \"output_types\": [\"Message\"]}",
+        "target": "ChatOutput-lcel1",
+        "targetHandle": "{\"fieldName\": \"input_value\", \"id\": \"ChatOutput-lcel1\", \"inputTypes\": [\"Message\", \"Data\", \"JSON\", \"Table\"], \"type\": \"other\"}"
+      }
+    ],
+    "viewport": {
+      "x": -20.0,
+      "y": -100.0,
+      "zoom": 0.85
+    }
+  }
+}
