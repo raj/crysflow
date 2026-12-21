@@ -223,20 +223,20 @@ module Crysflow
         end
 
         nodes << JSON::Any.new({
-          "data"     => JSON::Any.new({
+          "data" => JSON::Any.new({
             "id"       => JSON::Any.new(id),
             "type"     => JSON::Any.new(type),
             "showNode" => JSON::Any.new(true),
             "node"     => JSON::Any.new(node_json),
           }),
-          "id"         => JSON::Any.new(id),
-          "measured"   => JSON::Any.new({"height" => JSON::Any.new(200), "width" => JSON::Any.new(320)}),
-          "position"   => JSON::Any.new({
+          "id"       => JSON::Any.new(id),
+          "measured" => JSON::Any.new({"height" => JSON::Any.new(200), "width" => JSON::Any.new(320)}),
+          "position" => JSON::Any.new({
             "x" => JSON::Any.new((index % 3) * 360.0),
             "y" => JSON::Any.new((index // 3) * 240.0),
           }),
-          "selected"   => JSON::Any.new(false),
-          "type"       => JSON::Any.new("genericNode"),
+          "selected" => JSON::Any.new(false),
+          "type"     => JSON::Any.new("genericNode"),
         })
       end
 
@@ -298,10 +298,10 @@ module Crysflow
         encoded_source = JSON::Any.new(source_handle).to_json.gsub('"', "œ")
         encoded_target = JSON::Any.new(target_handle).to_json.gsub('"', "œ")
         edges << JSON::Any.new({
-          "animated"     => JSON::Any.new(false),
-          "className"    => JSON::Any.new(""),
-          "data"         => JSON::Any.new({"sourceHandle" => JSON::Any.new(source_handle),
-                                           "targetHandle" => JSON::Any.new(target_handle)}),
+          "animated"  => JSON::Any.new(false),
+          "className" => JSON::Any.new(""),
+          "data"      => JSON::Any.new({"sourceHandle" => JSON::Any.new(source_handle),
+                                   "targetHandle" => JSON::Any.new(target_handle)}),
           "id"           => JSON::Any.new("xy-edge__#{source_id}#{encoded_source}-#{target_id}#{encoded_target}"),
           "selected"     => JSON::Any.new(false),
           "source"       => JSON::Any.new(source_id),
