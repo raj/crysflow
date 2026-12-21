@@ -59,7 +59,9 @@ jobs:
         ports:
           - 5432:5432
     env:
-      CRYSFLOW_TEST_DATABASE_URL: postgres://crysflow:crysflow@localhost:5432/crysflow_test
+      # Container jobs reach service containers by their network label, not
+      # through localhost (the ports mapping only publishes to the host).
+      CRYSFLOW_TEST_DATABASE_URL: postgres://crysflow:crysflow@db:5432/crysflow_test
     steps:
       - uses: actions/checkout@v4
         with:
