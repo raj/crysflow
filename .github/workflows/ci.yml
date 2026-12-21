@@ -4,12 +4,30 @@ on:
   push:
   pull_request:
 
+# shard.yml declares langchain.cr as a path dependency (../langchain.cr), so
+# both repositories are checked out side by side under the workspace — the
+# same layout as release.yml. Pin LANGCHAIN_REF to a tag or SHA for
+# reproducible builds.
+env:
+  LANGCHAIN_REF: main
+
+defaults:
+  run:
+    working-directory: crysflow
+
 jobs:
   spec-sqlite:
     runs-on: ubuntu-latest
     container: crystallang/crystal:1.18.2
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: crysflow
+      - uses: actions/checkout@v4
+        with:
+          repository: raj/langchain.cr
+          ref: ${{ env.LANGCHAIN_REF }}
+          path: langchain.cr
       - name: Install dependencies
         run: shards install
       - name: Format check
@@ -40,6 +58,13 @@ jobs:
       CRYSFLOW_TEST_DATABASE_URL: postgres://crysflow:crysflow@localhost:5432/crysflow_test
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: crysflow
+      - uses: actions/checkout@v4
+        with:
+          repository: raj/langchain.cr
+          ref: ${{ env.LANGCHAIN_REF }}
+          path: langchain.cr
       - name: Install dependencies
         run: shards install
       - name: Specs (PostgreSQL)
