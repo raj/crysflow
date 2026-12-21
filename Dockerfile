@@ -13,6 +13,10 @@ WORKDIR /app
 # from GitHub at the pinned tag (keep in sync with shard.yml releases).
 ARG LANGCHAIN_REF=main
 RUN git clone --depth 1 --branch "$LANGCHAIN_REF" https://github.com/raj/langchain.cr /langchain.cr
+# Linking the sqlite3 shard needs the development header (libsqlite3.so),
+# which the crystal base image does not ship.
+RUN apt-get update && apt-get install -y --no-install-recommends libsqlite3-dev \
+    && rm -rf /var/lib/apt/lists/*
 COPY shard.yml ./
 COPY src/ ./src/
 COPY examples/ ./examples/
