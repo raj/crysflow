@@ -1,5 +1,5 @@
 name: crysflow
-version: 0.1.0
+version: 0.1.1
 
 description: |
   Visual flow builder for langchain.cr.

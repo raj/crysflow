@@ -17,10 +17,16 @@ jobs:
             triple: x86_64-linux
           - os: ubuntu-24.04-arm
             triple: aarch64-linux
-          - os: macos-14
+          # macos-latest = arm64 runner. (The macos-14 label is retired:
+          # "configuration 'macos-14-arm64-us-default' is not supported".)
+          - os: macos-latest
             triple: aarch64-macos
-          - os: windows-latest
-            triple: x86_64-windows
+          # Windows is not shipped yet: Crystal's Windows support is still a
+          # preview and the runner provides no sqlite3 .lib for the shard
+          # ("Cannot locate the .lib files for the following libraries:
+          # sqlite3"). Re-add once the toolchain catches up:
+          # - os: windows-latest
+          #   triple: x86_64-windows
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
