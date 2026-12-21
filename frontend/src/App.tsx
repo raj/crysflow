@@ -43,6 +43,7 @@ function NavButton({ label, page }: { label: string; page: Page }) {
 
 export default function App() {
   const page = useEditorStore((s) => s.page);
+  const setPage = useEditorStore((s) => s.setPage);
   const flow = useEditorStore((s) => s.flow);
   const setFlow = useEditorStore((s) => s.setFlow);
   const dirty = useEditorStore((s) => s.dirty);
@@ -103,7 +104,15 @@ export default function App() {
   return (
     <div style={{ height: "100vh", display: "flex", flexDirection: "column" }}>
       <header style={navStyle}>
-        <strong style={{ marginRight: 12 }}>CrysFlow</strong>
+        <button
+          type="button"
+          onClick={() => setPage("projects")}
+          title="CrysFlow — LangFlow, crystallized."
+          style={{ display: "flex", alignItems: "center", gap: 8, marginRight: 12, padding: 0, border: "none", background: "none", cursor: "pointer" }}
+        >
+          <img src="/logo.svg" alt="" width={26} height={26} style={{ display: "block" }} />
+          <strong style={{ fontSize: 16, color: "#111827", letterSpacing: 0.2 }}>CrysFlow</strong>
+        </button>
         <NavButton label="Projects" page="projects" />
         <NavButton label="Editor" page="editor" />
         <NavButton label="Playground" page="playground" />
