@@ -9,8 +9,10 @@
 # Compiled binary
 /crysflow
 
-# Generated API documentation (`crystal docs`)
-/docs/
+# Generated API documentation (`crystal docs` writes html/css/js here);
+# hand-written guides (docs/*.md) stay tracked.
+/docs/*
+!/docs/*.md
 
 # Local secrets (API keys, e.g. OPENROUTER_API_KEY)
 .env
