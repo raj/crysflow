@@ -9,6 +9,7 @@
     "typecheck": "bunx tsc --noEmit"
   },
   "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.3.1",
     "@xyflow/react": "^12.4.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
